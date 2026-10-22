@@ -26,7 +26,7 @@ namespace OlCoop.World
         public const short Ready = 189;       // J->H IntegerMessage 1: end-of-level screens done, ready for the next level
         public const short Offer = 206;       // H->J UpgradeOfferMsg: host's next level + its upgrade points (with status 3 after a level end)
         public const short Status = 188;      // H->J IntegerMessage: 1 = host on the level summary, 2 = host loading the next level, 3 = host waiting for you to ready up
-        public const byte KindDoor = 0, KindWarp = 1, KindTeleport = 2, KindSecret = 3, KindMapTeleport = 9; // 9: FNet.Teleport kind for the 0.11.0 map teleport // 0.8.2: 3 = joiner found the secret level
+        public const byte KindDoor = 0, KindWarp = 1, KindTeleport = 2, KindSecret = 3, KindMapTeleport = 9; // 9: FNet.Teleport kind for the 0.10.4 map teleport // 0.8.2: 3 = joiner found the secret level
         // Status 5 (0.8.2): host switching to / back from a secret level
     }
 
@@ -130,7 +130,7 @@ namespace OlCoop.World
         }
 
         /// Host: a lockdown started (ScriptLockdownMaster / ScriptLockdownBoss). Teleport everyone else next to whoever triggered it.
-        /// 0.11.0 map teleport (host): put `ship` at a free spot next to `target` (the regroup search); a joiner's ship is told where.
+        /// 0.10.4 map teleport (host): put `ship` at a free spot next to `target` (the regroup search); a joiner's ship is told where.
         public static bool HostTeleportNextTo(PlayerShip ship, PlayerShip target)
         {
             if (!Alive(ship) || !Alive(target) || ship == target || GameplayManager.m_gameplay_state == GameplayState.EXIT) return false;
@@ -158,7 +158,7 @@ namespace OlCoop.World
                     }
             }
             if (anchor == null) { CoopLog.Write("FLOW", "host: lockdown " + s.GetType().Name + " but no living player to regroup at"); return; }
-            // 0.11.0 (user: players still locked out; "wait a second after the lockdown before teleporting"): the regroup ran in the
+            // 0.10.4 (user: players still locked out; "wait a second after the lockdown before teleporting"): the regroup ran in the
             // same call that started the lockdown, while the doors were still closing, around whoever touched ANY trigger last.
             // Now: remember the lockdown room (segments reachable from the robots' spawn without crossing a door) and regroup 1 s
             // later around a living player who is IN that room (CoopLockdownRoom).
@@ -169,7 +169,7 @@ namespace OlCoop.World
         static ScriptBase s_pending_lock; static float s_pending_lock_at;
         static float s_next_room_check;
 
-        /// Host, every frame: the delayed lockdown regroup, and (0.11.0) nobody left alive inside a running lockdown.
+        /// Host, every frame: the delayed lockdown regroup, and (0.10.4) nobody left alive inside a running lockdown.
         static void LockdownTick()
         {
             if (!CoopLockdownRoom.Active) { s_pending_lock = null; return; }
@@ -1240,7 +1240,7 @@ namespace OlCoop.World
 
 namespace OlCoop.World
 {
-    /// F20 (0.11.0, user: the campaign map shows the whole level): while the map is open, the co-op world tick behind the map runs
+    /// F20 (0.10.4, user: the campaign map shows the whole level): while the map is open, the co-op world tick behind the map runs
     /// RobotManager.Update -> ChunkManager.ActivateChunks, which switches on every chunk seen from the ship (and around active
     /// robots) - including the undiscovered ones the automap had just hidden (Automap.RuntimeChunkData.SetRenderForMap hides
     /// !VisibleOnMap chunks with SetActive(false)). Hide them again after every ActivateChunks while the map is up. Closing the map
@@ -1268,7 +1268,7 @@ namespace OlCoop.World
 
 namespace OlCoop.World
 {
-    /// 0.11.0: the room a running lockdown is in - the segments reachable from the lockdown robots' spawn point without crossing a door
+    /// 0.10.4: the room a running lockdown is in - the segments reachable from the lockdown robots' spawn point without crossing a door
     /// (Session.CoopHost.RoomOf, the same flood the spawn search uses). Host only. Cleared when the lockdown ends.
     public static class CoopLockdownRoom
     {

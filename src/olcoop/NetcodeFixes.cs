@@ -217,7 +217,7 @@ namespace OlCoop.Session
 
 namespace OlCoop.Net
 {
-    /// N22 (0.11.0, user: a joiner sees a time bomb explode only after the slow motion): olmod's CreeperSyncExplode prefix on
+    /// N22 (0.10.4, user: a joiner sees a time bomb explode only after the slow motion): olmod's CreeperSyncExplode prefix on
     /// Projectile.Explode holds a CLIENT's creeper/time-bomb explosion until the host's olmod msg 131 arrives (or the projectile is 4 s
     /// past its lifetime). Co-op runs with IsMultiplayerActive, so it applies, but msg 131 never reaches co-op joiners (sent only to
     /// clients with olmod net version 1) - the joiner's explosion waited out its lifetime, which the time bomb's slow motion stretches.
@@ -236,7 +236,7 @@ namespace OlCoop.Net
         }
     }
 
-    /// N23 (0.11.0, user: another player's Thunderbolt sounds like your own): Projectile.Fire plays the Thunderbolt fire sound 2D when
+    /// N23 (0.10.4, user: another player's Thunderbolt sounds like your own): Projectile.Fire plays the Thunderbolt fire sound 2D when
     /// `flag` is set, and flag = "owner is the local player" only while IsMultiplayerActive - which F7 turns off around Fire, so every
     /// player's Thunderbolt played at our ears. Play other players' Thunderbolt at the muzzle (PlayCuePos), our own stays 2D.
     [HarmonyLib.HarmonyPatch(typeof(global::Projectile), "Fire")]

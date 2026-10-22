@@ -381,7 +381,7 @@ namespace OlCoop.Robots
             Robot.c_target_transform = target.c_transform;
             Robot.c_target_transform_position = target.c_transform.position;
             f_player_ship.SetValue(null, target);
-            // 0.11.0 (user: robots chase cloaked players): the stock AI's cloak checks (Robot.cs target position, lose-track, firing)
+            // 0.10.4 (user: robots chase cloaked players): the stock AI's cloak checks (Robot.cs target position, lose-track, firing)
             // all read GameManager.m_local_player.m_cloaked - the HOST's flag. While this robot thinks about a joiner, the host's flag
             // shows the joiner's (plain field, not the SyncVar setter: nothing is sent), restored in Pop.
             var lp = GameManager.m_local_player;

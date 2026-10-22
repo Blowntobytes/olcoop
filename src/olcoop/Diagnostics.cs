@@ -272,7 +272,7 @@ namespace OlCoop.Instrumentation
 
 namespace OlCoop.Diag
 {
-    /// 0.11.0: upgrade points at level start (LevelStart.Start sets Networkm_upgrade_points1/2 from the level's starting values; is the
+    /// 0.10.4: upgrade points at level start (LevelStart.Start sets Networkm_upgrade_points1/2 from the level's starting values; is the
     /// host's carried count kept?). Read-only.
     [HarmonyLib.HarmonyPatch(typeof(LevelStart), "Start")]
     static class P0_LevelStartPoints

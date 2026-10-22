@@ -1,4 +1,4 @@
-// 0.11.0 (user): in the map, teleport to any player. Tap PRIMARY FIRE to pick the next player, tap SECONDARY FIRE to teleport next to
+// 0.10.4 (user): in the map, teleport to any player. Tap PRIMARY FIRE to pick the next player, tap SECONDARY FIRE to teleport next to
 // them. A tap is a press shorter than 0.25 s; holding still zooms the map like before (stock Automap.Update zooms while FIRE_WEAPON /
 // FIRE_MISSILE are held). The host places the ship at a free spot next to the target (the lockdown regroup search) and tells a joiner
 // where (FNet.Teleport, kind 9); a joiner asks the host (msg 217). The map closes after a teleport. The prompt is drawn on the map's

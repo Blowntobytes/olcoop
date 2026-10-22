@@ -41,7 +41,7 @@ namespace OlCoop.World
                 bool first = s_offer_scene != m.scene;
                 s_offer_scene = m.scene; s_offer_p1 = m.points1; s_offer_p2 = m.points2; s_offer_time = Time.realtimeSinceStartup;
                 if (first) CoopLog.Write("FLOW", "joiner: host's next level '" + m.scene + "', upgrade points " + m.points1 + "/" + m.points2);
-                // 0.11.0 (user: upgrade points don't always carry over): a joiner that finished the level kept its OWN count (its carry in
+                // 0.10.4 (user: upgrade points don't always carry over): a joiner that finished the level kept its OWN count (its carry in
                 // CoopLoadout.Merge), which drifted from the host's (20:5x run: host 8/0 vs joiner 15/0 at the end of sp_outer_04). Points are
                 // shared: take the host's level-end count once per level, before our upgrade screen (not after - that would refund spending).
                 if (first && s_active && GameManager.m_local_player != null && s_pre_upgrade.Contains(MenuManager.m_menu_state))

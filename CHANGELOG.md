@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0-alpha (2026-10-21) - map teleport + six fixes, UNTESTED build (all players must run 0.11.0-alpha; protocol 34)
+## 0.10.4-alpha (2026-10-21) - map teleport + six fixes, UNTESTED build (all players must run 0.10.4-alpha; protocol 34)
 User report (3-player run, 0.10.3) + host and joiner logs.
 - New: teleport to a player from the map. Tap PRIMARY FIRE to pick a player (it cycles through everyone alive), tap SECONDARY FIRE to
   teleport next to them; the map closes. A tap is a short press - holding still zooms the map as before. The prompt is on the map

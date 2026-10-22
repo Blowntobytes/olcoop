@@ -203,7 +203,7 @@ namespace OlCoop.Death
                 float left = t0 + CoopSettings.RespawnDelay - now;
                 if (!s_timer_sent.Contains(id)) { SendTimer(id, left); s_timer_sent.Add(id); }
                 if (left > 0f || !(bool)s.m_dead) continue; // wait for the cooldown and the death animation
-                // 0.11.0 (user: the only player inside a lockdown died and nobody could get back in): a player who died inside a running
+                // 0.10.4 (user: the only player inside a lockdown died and nobody could get back in): a player who died inside a running
                 // lockdown comes back inside - next to a living teammate in the room, or where they died if nobody is alive in there.
                 bool lockInside = OlCoop.World.CoopLockdownRoom.Active && OlCoop.World.CoopLockdownRoom.Inside(s);
                 if (lockInside)
@@ -243,7 +243,7 @@ namespace OlCoop.Death
             return best;
         }
 
-        /// 0.11.0: respawn at a free spot around a position (the same search as next to a teammate).
+        /// 0.10.4: respawn at a free spot around a position (the same search as next to a teammate).
         static void RespawnNearSpot(PlayerShip s, Vector3 pos, Quaternion rot, string why)
         {
             var sp = new LevelData.SpawnPoint(pos, rot, 0);
