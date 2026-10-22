@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.6-alpha (2026-10-21) - fixes the crash on startup in 0.10.4/0.10.5, UNTESTED build (all players must run 0.10.6-alpha; protocol 34)
+- Fix (user: the last two builds crash on startup): unity.log shows a native crash while olmod loads the mod - Harmony patching
+  SFXCueManager.PlayThunderboltFire (0.10.4's Thunderbolt sound fix) ran that class's static constructor, which loads the game's sound
+  presets, before Unity was ready. The fix now rewrites the one call inside the projectile code instead, so the sound class isn't
+  touched at startup. The Thunderbolt fix and everything else from 0.10.4/0.10.5 stays.
+
 ## 0.10.5-alpha (2026-10-21) - homing missiles ignore cloaked players, UNTESTED build (all players must run 0.10.5-alpha; protocol 34)
 - Fix (user: homing missiles should never follow a cloaked player): a homing missile that had locked onto a joiner kept chasing it
   after the joiner cloaked - in co-op a joiner's copy of a missile never looks for a new target while it has one, and only that search

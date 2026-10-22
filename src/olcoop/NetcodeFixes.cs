@@ -251,12 +251,23 @@ namespace OlCoop.Net
             Remote = p != null && !p.isLocalPlayer;
         }
         static System.Exception Finalizer(System.Exception __exception) { Remote = false; return __exception; }
-    }
 
-    [HarmonyLib.HarmonyPatch(typeof(Overload.SFXCueManager), "PlayThunderboltFire")]
-    static class N23b_ThunderFire3D
-    {
-        static void Prefix(ref bool in_2d) { if (N23a_RemoteFire.Remote) in_2d = false; }
+        // 0.10.6: 0.10.4/0.10.5 patched SFXCueManager.PlayThunderboltFire directly - Harmony then ran SFXCueManager's static constructor
+        // (Resources.Load of the sound presets) at mod load, before Unity was ready: native crash on startup (unity.log 21:50:50). Instead,
+        // Fire's call to it is rerouted through ThunderFire (the class is only touched when a Thunderbolt actually fires).
+        static readonly System.Reflection.MethodInfo m_orig = HarmonyLib.AccessTools.Method(typeof(Overload.SFXCueManager), "PlayThunderboltFire");
+        static readonly System.Reflection.MethodInfo m_ours = HarmonyLib.AccessTools.Method(typeof(N23a_RemoteFire), "ThunderFire");
+        public static void ThunderFire(bool in_2d, float str, UnityEngine.Vector3 pos) { Overload.SFXCueManager.PlayThunderboltFire(in_2d && !Remote, str, pos); }
+        static System.Collections.Generic.IEnumerable<HarmonyLib.CodeInstruction> Transpiler(System.Collections.Generic.IEnumerable<HarmonyLib.CodeInstruction> code)
+        {
+            int n = 0;
+            foreach (var ins in code)
+            {
+                if ((ins.opcode == System.Reflection.Emit.OpCodes.Call) && Equals(ins.operand, m_orig)) { ins.operand = m_ours; n++; }
+                yield return ins;
+            }
+            CoopLog.Write("INIT", "remote Thunderbolt fire sound: " + n + " call(s) rerouted");
+        }
     }
 }
 
