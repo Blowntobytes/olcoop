@@ -269,3 +269,21 @@ namespace OlCoop.Instrumentation
         }
     }
 }
+
+namespace OlCoop.Diag
+{
+    /// 0.11.0: upgrade points at level start (LevelStart.Start sets Networkm_upgrade_points1/2 from the level's starting values; is the
+    /// host's carried count kept?). Read-only.
+    [HarmonyLib.HarmonyPatch(typeof(LevelStart), "Start")]
+    static class P0_LevelStartPoints
+    {
+        static void Prefix(out int __state) { var lp = Overload.GameManager.m_local_player; __state = lp != null ? lp.m_upgrade_points1 * 1000 + lp.m_upgrade_points2 : -1; }
+        static void Postfix(int __state)
+        {
+            if (!CoopConfig.Active) return;
+            var lp = Overload.GameManager.m_local_player;
+            if (lp == null) return;
+            CoopLog.Write("POINTS", (CoopConfig.IsHost ? "host" : "joiner") + ": level start set upgrade points " + (__state < 0 ? "?" : (__state / 1000) + "/" + (__state % 1000)) + " -> " + lp.m_upgrade_points1 + "/" + lp.m_upgrade_points2);
+        }
+    }
+}

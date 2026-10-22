@@ -41,6 +41,15 @@ namespace OlCoop.World
                 bool first = s_offer_scene != m.scene;
                 s_offer_scene = m.scene; s_offer_p1 = m.points1; s_offer_p2 = m.points2; s_offer_time = Time.realtimeSinceStartup;
                 if (first) CoopLog.Write("FLOW", "joiner: host's next level '" + m.scene + "', upgrade points " + m.points1 + "/" + m.points2);
+                // 0.11.0 (user: upgrade points don't always carry over): a joiner that finished the level kept its OWN count (its carry in
+                // CoopLoadout.Merge), which drifted from the host's (20:5x run: host 8/0 vs joiner 15/0 at the end of sp_outer_04). Points are
+                // shared: take the host's level-end count once per level, before our upgrade screen (not after - that would refund spending).
+                if (first && s_active && GameManager.m_local_player != null && s_pre_upgrade.Contains(MenuManager.m_menu_state))
+                {
+                    var lp = GameManager.m_local_player;
+                    CoopLog.Write("FLOW", "joiner: upgrade points " + lp.m_upgrade_points1 + "/" + lp.m_upgrade_points2 + " -> host's shared " + m.points1 + "/" + m.points2 + " (menu " + MenuManager.m_menu_state + ")");
+                    lp.m_upgrade_points1 = m.points1; lp.m_upgrade_points2 = m.points2;
+                }
                 // 0.7.3: open the upgrade screen right away (also for a player who already pressed READY UP) - no extra click
                 if (first && !s_active && (m.points1 > 0 || m.points2 > 0) && GameManager.m_game_state == GameManager.GameState.MENU &&
                     !s_post_menus.Contains(MenuManager.m_menu_state) && MenuManager.m_menu_state != MenuState.PLAY_GAME)
@@ -51,6 +60,9 @@ namespace OlCoop.World
             }
             catch (Exception ex) { CoopLog.Error("OnOffer", ex); }
         }
+
+        static readonly System.Collections.Generic.HashSet<MenuState> s_pre_upgrade = new System.Collections.Generic.HashSet<MenuState> {
+            MenuState.LEVEL_RESULTS, MenuState.STATS, MenuState.DEBRIEF, MenuState.NONE };
 
         public static void PressReady()
         {

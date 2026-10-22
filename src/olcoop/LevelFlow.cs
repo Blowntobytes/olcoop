@@ -26,7 +26,7 @@ namespace OlCoop.World
         public const short Ready = 189;       // J->H IntegerMessage 1: end-of-level screens done, ready for the next level
         public const short Offer = 206;       // H->J UpgradeOfferMsg: host's next level + its upgrade points (with status 3 after a level end)
         public const short Status = 188;      // H->J IntegerMessage: 1 = host on the level summary, 2 = host loading the next level, 3 = host waiting for you to ready up
-        public const byte KindDoor = 0, KindWarp = 1, KindTeleport = 2, KindSecret = 3; // 0.8.2: 3 = joiner found the secret level
+        public const byte KindDoor = 0, KindWarp = 1, KindTeleport = 2, KindSecret = 3, KindMapTeleport = 9; // 9: FNet.Teleport kind for the 0.11.0 map teleport // 0.8.2: 3 = joiner found the secret level
         // Status 5 (0.8.2): host switching to / back from a secret level
     }
 
@@ -130,6 +130,19 @@ namespace OlCoop.World
         }
 
         /// Host: a lockdown started (ScriptLockdownMaster / ScriptLockdownBoss). Teleport everyone else next to whoever triggered it.
+        /// 0.11.0 map teleport (host): put `ship` at a free spot next to `target` (the regroup search); a joiner's ship is told where.
+        public static bool HostTeleportNextTo(PlayerShip ship, PlayerShip target)
+        {
+            if (!Alive(ship) || !Alive(target) || ship == target || GameplayManager.m_gameplay_state == GameplayState.EXIT) return false;
+            LevelData.SpawnPoint sp;
+            if (!SpotNear(target, ship, 0, out sp)) { CoopLog.Write("FLOW", "host: map teleport: no free spot next to netId=" + target.c_player.netId.Value); return false; }
+            MoveShip(ship, sp.position, sp.orientation);
+            if (!ship.isLocalPlayer && ship.c_player.connectionToClient != null)
+                ship.c_player.connectionToClient.Send(FNet.Teleport, new PoseMsg { kind = FNet.KindMapTeleport, pos = sp.position, rot = sp.orientation });
+            CoopLog.Write("FLOW", "host: map teleport: netId=" + ship.c_player.netId.Value + " moved next to netId=" + target.c_player.netId.Value + " at " + sp.position.ToString("F1"));
+            return true;
+        }
+
         public static void HostLockdown(ScriptBase s)
         {
             if (!s_lockdowns_done.Add(s.GetInstanceID())) return;
@@ -145,10 +158,51 @@ namespace OlCoop.World
                     }
             }
             if (anchor == null) { CoopLog.Write("FLOW", "host: lockdown " + s.GetType().Name + " but no living player to regroup at"); return; }
-            CoopLog.Write("FLOW", "host: lockdown " + s.GetType().Name + " '" + s.gameObject.name + "' triggered near netId=" + anchor.c_player.netId.Value + "; regrouping");
-            Session.CoopHost.FiredScript = s.gameObject;
-            try { Regroup(anchor, FNet.Teleport, 0, 0f, "lockdown"); }
-            finally { Session.CoopHost.FiredScript = null; }
+            // 0.11.0 (user: players still locked out; "wait a second after the lockdown before teleporting"): the regroup ran in the
+            // same call that started the lockdown, while the doors were still closing, around whoever touched ANY trigger last.
+            // Now: remember the lockdown room (segments reachable from the robots' spawn without crossing a door) and regroup 1 s
+            // later around a living player who is IN that room (CoopLockdownRoom).
+            CoopLockdownRoom.Begin(s, anchor);
+            CoopLog.Write("FLOW", "host: lockdown " + s.GetType().Name + " '" + s.gameObject.name + "' triggered near netId=" + anchor.c_player.netId.Value + "; regrouping in 1 s (room " + CoopLockdownRoom.Count + " segments)");
+            s_pending_lock = s; s_pending_lock_at = Time.time + 1f;
+        }
+        static ScriptBase s_pending_lock; static float s_pending_lock_at;
+        static float s_next_room_check;
+
+        /// Host, every frame: the delayed lockdown regroup, and (0.11.0) nobody left alive inside a running lockdown.
+        static void LockdownTick()
+        {
+            if (!CoopLockdownRoom.Active) { s_pending_lock = null; return; }
+            if (s_pending_lock != null && Time.time >= s_pending_lock_at)
+            {
+                var s = s_pending_lock; s_pending_lock = null;
+                var anchor = CoopLockdownRoom.LivingInside(s_last_trigger_ship) ?? CoopLockdownRoom.Fallback;
+                if (!Alive(anchor)) anchor = CoopLockdownRoom.LivingInside(null);
+                if (anchor == null) { CoopLog.Write("FLOW", "host: lockdown regroup: no living player inside or near the room"); return; }
+                CoopLog.Write("FLOW", "host: lockdown regroup now (1 s after the start) around netId=" + anchor.c_player.netId.Value + (CoopLockdownRoom.Inside(anchor) ? " (inside the room)" : " (NOT inside the room - nobody alive in it)"));
+                Session.CoopHost.FiredScript = s != null ? s.gameObject : null;
+                try { Regroup(anchor, FNet.Teleport, 0, 0f, "lockdown"); }
+                finally { Session.CoopHost.FiredScript = null; }
+                return;
+            }
+            if (Time.time < s_next_room_check) return;
+            s_next_room_check = Time.time + 1f;
+            // Everyone inside is dead and someone is alive outside (20:03 run: the only player inside died, came back next to a teammate
+            // outside, the lockdown never ended). Respawn mode brings the dead back inside (Death.cs); otherwise pull the living in.
+            if (OlCoop.Death.CoopSettings.Effective == OlCoop.Death.DeathMode.Respawn) return;
+            if (CoopLockdownRoom.LivingInside(null) != null) return;
+            PlayerShip deadInside = null, livingOutside = null;
+            foreach (var p in Overload.NetworkManager.m_Players)
+            {
+                if (p == null || p.c_player_ship == null) continue;
+                var sh = p.c_player_ship;
+                if (!Alive(sh) && CoopLockdownRoom.Inside(sh)) deadInside = sh;
+                else if (Alive(sh)) livingOutside = sh;
+            }
+            if (deadInside == null || livingOutside == null) return;
+            CoopLog.Write("FLOW", "host: lockdown running with nobody alive inside (netId=" + deadInside.c_player.netId.Value + " died in it); pulling the living players in");
+            GameplayManager.AddHUDMessage("CO-OP: LOCKDOWN - TEAM PULLED IN", -1, true);
+            try { Regroup(deadInside, FNet.Teleport, 0, 0f, "lockdown, nobody alive inside"); } catch (Exception ex) { CoopLog.Error("lockdown pull-in", ex); }
         }
 
         public static void OnTeleport(NetworkMessage msg)
@@ -159,6 +213,7 @@ namespace OlCoop.World
                 var me = GameManager.m_player_ship;
                 if (!Alive(me)) return;
                 MoveShip(me, m.pos, m.rot);
+                if (m.kind == FNet.KindMapTeleport) { GameplayManager.AddHUDMessage("CO-OP: TELEPORTED TO YOUR TEAMMATE", -1, true); CoopLog.Write("FLOW", "joiner: map teleport, moved to " + m.pos.ToString("F1")); return; }
                 GameplayManager.AddHUDMessage("CO-OP: LOCKDOWN - TELEPORTED TO YOUR TEAMMATE", -1, true);
                 CoopLog.Write("FLOW", "joiner: lockdown regroup, moved to " + m.pos.ToString("F1"));
             }
@@ -366,6 +421,7 @@ namespace OlCoop.World
         /// Host, every frame (any gameplay state): revive queued dead ships next to the exit and start their exit.
         public static void HostTick()
         {
+            try { LockdownTick(); } catch (Exception ex) { CoopLog.Error("LockdownTick", ex); }
             if (s_revive.Count == 0) return;
             bool timeout = Time.realtimeSinceStartup > s_revive_until;
             for (int i = s_revive.Count - 1; i >= 0; i--)
@@ -1178,6 +1234,86 @@ namespace OlCoop.World
                     " sameAutomap=" + ReferenceEquals(__instance, GameplayManager.m_automap));
             }
             catch (Exception ex) { CoopLog.Error("F19", ex); }
+        }
+    }
+}
+
+namespace OlCoop.World
+{
+    /// F20 (0.11.0, user: the campaign map shows the whole level): while the map is open, the co-op world tick behind the map runs
+    /// RobotManager.Update -> ChunkManager.ActivateChunks, which switches on every chunk seen from the ship (and around active
+    /// robots) - including the undiscovered ones the automap had just hidden (Automap.RuntimeChunkData.SetRenderForMap hides
+    /// !VisibleOnMap chunks with SetActive(false)). Hide them again after every ActivateChunks while the map is up. Closing the map
+    /// re-enables them the stock way (ResetRender).
+    [HarmonyLib.HarmonyPatch(typeof(Overload.ChunkManager), "ActivateChunks")]
+    static class F20_MapKeepsUndiscoveredHidden
+    {
+        static int s_logged;
+        static void Postfix()
+        {
+            if (!CoopConfig.Active || !Overload.GameplayManager.AutomapActive || Overload.GameplayManager.m_automap == null) return;
+            try
+            {
+                var rc = Overload.GameplayManager.m_automap.RuntimeChunk;
+                if (rc == null) return;
+                int n = 0;
+                for (int i = 0; i < rc.Length; i++)
+                    if (rc[i] != null && !rc[i].VisibleOnMap && rc[i].ChunkRootGameObject != null && rc[i].ChunkRootGameObject.activeSelf) { rc[i].ChunkRootGameObject.SetActive(false); n++; }
+                if (n > 0 && s_logged++ < 5) CoopLog.Write("FLOW", "automap: re-hid " + n + " undiscovered chunk(s) the world tick had switched on");
+            }
+            catch (System.Exception ex) { CoopLog.Error("F20", ex); }
+        }
+    }
+}
+
+namespace OlCoop.World
+{
+    /// 0.11.0: the room a running lockdown is in - the segments reachable from the lockdown robots' spawn point without crossing a door
+    /// (Session.CoopHost.RoomOf, the same flood the spawn search uses). Host only. Cleared when the lockdown ends.
+    public static class CoopLockdownRoom
+    {
+        static System.Collections.Generic.HashSet<int> s_segs;
+        static Vector3 s_point;
+        public static PlayerShip Fallback;
+        public static int Count { get { return s_segs != null ? s_segs.Count : 0; } }
+        public static bool Active
+        {
+            get
+            {
+                if (s_segs == null) return false;
+                if (!GameplayManager.LockdownActive && !GameplayManager.LockdownBoss) { s_segs = null; Fallback = null; CoopLog.Write("FLOW", "host: lockdown over; room forgotten"); return false; }
+                return true;
+            }
+        }
+
+        public static void Begin(ScriptBase s, PlayerShip anchor)
+        {
+            Fallback = anchor;
+            s_point = s.transform.position;
+            foreach (var r in GameplayManager.LockdownRobotSpawns) if (r != null) { s_point = r.transform.position; break; }
+            s_segs = Session.CoopHost.RoomOf(s_point);
+            if (s_segs != null && s_segs.Count == 0) s_segs = null;
+            if (s_segs == null) { s_segs = new System.Collections.Generic.HashSet<int>(); int sg = anchor.c_moving_object != null ? anchor.c_moving_object.CurrentSegmentIndex : -1; if (sg >= 0) s_segs = Session.CoopHost.RoomOf(anchor.c_transform.position) ?? s_segs; }
+        }
+
+        static int SegOf(PlayerShip s)
+        {
+            if (s == null) return -1;
+            int sg = s.c_moving_object != null ? s.c_moving_object.CurrentSegmentIndex : -1;
+            if (sg < 0) sg = RobotManager.FindSegmentContainingWorldPosition(s.c_transform.position, -1, false);
+            return sg;
+        }
+        public static bool Inside(PlayerShip s) { return s_segs != null && s != null && s_segs.Contains(SegOf(s)); }
+        static bool Alive(PlayerShip s) { return s != null && !(bool)s.m_dying && !(bool)s.m_dead; }
+
+        /// A living ship inside the room: `prefer` if it qualifies, else any.
+        public static PlayerShip LivingInside(PlayerShip prefer)
+        {
+            if (s_segs == null) return null;
+            if (Alive(prefer) && Inside(prefer)) return prefer;
+            foreach (var p in Overload.NetworkManager.m_Players)
+                if (p != null && Alive(p.c_player_ship) && Inside(p.c_player_ship)) return p.c_player_ship;
+            return null;
         }
     }
 }

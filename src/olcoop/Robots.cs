@@ -288,7 +288,7 @@ namespace OlCoop.Robots
         const int LOS_MASK = 67256321;
         const float RECHECK = 0.4f, HIT_MEMORY = 4f, HIT_WEIGHT = 0.45f, STICKY = 0.75f;
 
-        struct Saved { public Transform t; public Vector3 p; public object ship; public bool valid; }
+        struct Saved { public Transform t; public Vector3 p; public object ship; public bool valid; public bool cloak; public Player lp; }
         [ThreadStatic] static Saved s_saved;
 
         static Choice Get(Robot r)
@@ -381,6 +381,12 @@ namespace OlCoop.Robots
             Robot.c_target_transform = target.c_transform;
             Robot.c_target_transform_position = target.c_transform.position;
             f_player_ship.SetValue(null, target);
+            // 0.11.0 (user: robots chase cloaked players): the stock AI's cloak checks (Robot.cs target position, lose-track, firing)
+            // all read GameManager.m_local_player.m_cloaked - the HOST's flag. While this robot thinks about a joiner, the host's flag
+            // shows the joiner's (plain field, not the SyncVar setter: nothing is sent), restored in Pop.
+            var lp = GameManager.m_local_player;
+            if (lp != null && target.c_player != null) { s_saved.lp = lp; s_saved.cloak = lp.m_cloaked; lp.m_cloaked = target.c_player.m_cloaked; }
+            else s_saved.lp = null;
         }
 
         static int s_seg_logs;
@@ -390,6 +396,7 @@ namespace OlCoop.Robots
         {
             if (!s_saved.valid) return;
             Robot.c_target_transform = s_saved.t; Robot.c_target_transform_position = s_saved.p; f_player_ship.SetValue(null, s_saved.ship);
+            if (s_saved.lp != null) { s_saved.lp.m_cloaked = s_saved.cloak; s_saved.lp = null; }
             s_saved.valid = false;
         }
 

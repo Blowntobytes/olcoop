@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0-alpha (2026-10-21) - map teleport + six fixes, UNTESTED build (all players must run 0.11.0-alpha; protocol 34)
+User report (3-player run, 0.10.3) + host and joiner logs.
+- New: teleport to a player from the map. Tap PRIMARY FIRE to pick a player (it cycles through everyone alive), tap SECONDARY FIRE to
+  teleport next to them; the map closes. A tap is a short press - holding still zooms the map as before. The prompt is on the map
+  screen (works in VR). The host finds a free spot next to the player (same search as the lockdown regroup).
+- Fix: the map showed undiscovered parts of the level. The discovered-area data was right (logs: 66 of 144 chunks host, 41 of 158
+  joiner), but while the map is open the co-op world keeps running, and its robot update switched the hidden map pieces back on.
+  They are hidden again after every such update.
+- Fix: robots chased cloaked players. The game's robot AI only checks the HOST's cloak; while a robot is after a joiner it now sees
+  that joiner's cloak. (Homing missiles may still follow a cloaked joiner.)
+- Fix: upgrade points didn't carry over for joiners - each joiner kept its own count (joiner log: 24/16 at the start vs the host's
+  6/9 offer). The host's level-end points are now taken by every joiner on the level results screen, before upgrading. New
+  [POINTS] log line shows what each level start does to the points, to check the host side.
+- Fix: a joiner saw a time-bomb explosion only after the slow motion. olmod held the joiner's explosion for a host message that
+  co-op joiners never get; it now explodes right away.
+- Fix: another player's Thunderbolt shot sounded like your own (played at your ears). It now plays from their ship.
+- Fix: lockdown regroup. It now waits 1 s after the lockdown starts (doors shut) and gathers everyone around a living player who is
+  inside the lockdown room, instead of whoever touched a trigger last.
+- Fix: lockdown with nobody alive inside (20:03 run: the only player inside died and came back outside; the lockdown never ended).
+  Respawn mode: a player who dies inside comes back inside. Spectate mode: the living players are pulled in.
+- Protocol 34 (new map-teleport request message).
+
 ## 0.10.3-alpha (2026-10-21) - more friends per page on the host's CO-OP screen, UNTESTED build (all players must run 0.10.3-alpha; protocol 33)
 - Fix (user): only 2 friends fit on a page. The friend list started below the right-hand button column, which 0.10.2 made 4 buttons
   tall; it now starts right under the centred items (the rows fit between the session players and the buttons), so about 6

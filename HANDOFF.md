@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.3 alpha"). Protocol = 33 (in build.sh). Message ids used so far: 160-216 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 311 patches, 0 problems, 0.10.1;
+  `VERSION` ("0.11.0 alpha"). Protocol = 34 (in build.sh). Message ids used so far: 160-217 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 319 patches, 0 problems, 0.11.0;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1139,3 +1139,26 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 - User: 2 friends per page. Host pos.y after the roster row was max(right column bottom + 70, roster + 20); the 4-button right column
   pushed the list ~220 px down. Now pos.y = top + 10 (IP panel open: old rule). Expected: top = -44, rows from y 0, fit = 6
   (room 289 / 50 + 1). Rows +-272 wide vs right column half items at x 440 and roster text from x -630.
+
+## 0.11.0-alpha status (2026-10-21) - build-standalone, UNTESTED. Protocol 34.
+- Logs: host olcoop-20261021-175620 (0.10.3, 3 players, ~3 h), joiner olcoop-20261021-220822 (other PC's clock ~1 h ahead).
+  Investigated in parallel (read-only agents), each finding checked in code before the fix.
+- Map reveal: discovery data fine (F19: 66/144 host, 41/158 joiner). Cause: X9 world tick behind the map -> RobotManager.Update ->
+  ChunkManager.ActivateChunks re-enables chunks Automap.SetRenderForMap hid. F20 postfix on ActivateChunks re-hides !VisibleOnMap
+  chunks while AutomapActive (logs "automap: re-hid N undiscovered chunk(s)").
+- Cloak: stock Robot AI cloak checks read GameManager.m_local_player.m_cloaked (host). CoopTargets.Push now copies the target joiner's
+  m_cloaked into the host Player's plain field, Pop restores (P4/P5 finalizers). Not covered: Projectile homing / MaybeAwakenRobots.
+- Points: joiners kept their own count (Combat.Merge carry). PostLevel.OnOffer: first offer while in LEVEL_RESULTS/STATS/DEBRIEF/NONE
+  sets the joiner's points to the host's. Host side unproven: stock LevelStart.Start sets Networkm_upgrade_points from the level's
+  starting values - new [POINTS] lines (P0_LevelStartPoints) show before -> after on every machine. Fix the host side from those.
+- Time bomb: olmod GameMod.CreeperSyncExplode.Prefix held client explosions of creeper/timebomb for msg 131 (never sent to co-op
+  joiners) until lifetime < -4 s. N22 skips that prefix in co-op (NetcodeFixes.cs).
+- Thunderbolt: Projectile.Fire flag (2D sound) = owner is local only while IsMultiplayerActive, which F7 turns off. N23a/b make
+  SFXCueManager.PlayThunderboltFire non-2D for remote owners (only the Thunderbolt uses that flag).
+- Lockdown: HostLockdown now stores CoopLockdownRoom (RoomOf(first LockdownRobotSpawns robot or the script)) and regroups 1 s later
+  in CoopFlow.LockdownTick around CoopLockdownRoom.LivingInside(). Nobody alive inside: Respawn mode -> Death.HostTick respawns a
+  player who died inside next to a living one inside or around where they died (RespawnNearSpot); other modes -> Regroup around the
+  dead ship inside (pull-in, checked every 1 s). Room forgotten when LockdownActive and LockdownBoss are both false.
+- Map teleport: MapTeleport.cs. Tap (<0.25 s) FIRE_WEAPON cycles alive players, tap FIRE_MISSILE teleports (stock zoom keeps the
+  hold). Host: CoopFlow.HostTeleportNextTo (SpotNear + MoveShip + FNet.Teleport kind 9 to a joiner); joiner: msg 217 J->H. Map closed
+  via Automap m_automap_state=EXIT + m_state_timer + DestroyType(MAP_HUD). Prompt drawn in UIElement.DrawMapHUD postfix.

@@ -52,6 +52,7 @@ modified olmod can't break co-op. Your own olmod, if you have one, is left alone
    Co-op saves: each level start is saved for the exact group of players. Next time, when exactly the same players are in the
    session, the host's CO-OP screen's LOAD GAME button starts that level from the beginning, everyone with the loadout they had.
    (The game's own LOAD SAVED GAME is off in co-op.)
+   In the map: tap primary fire to pick a teammate, tap secondary fire to teleport next to them.
 5. To remove it, run `uninstall.bat`. Your own olmod and the game files are never modified.
 
 Same-PC testing (developers): `installer/olcoop-host.bat` and `installer/olcoop-join.bat [ip]` start a host and joiners that

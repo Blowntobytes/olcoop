@@ -203,6 +203,17 @@ namespace OlCoop.Death
                 float left = t0 + CoopSettings.RespawnDelay - now;
                 if (!s_timer_sent.Contains(id)) { SendTimer(id, left); s_timer_sent.Add(id); }
                 if (left > 0f || !(bool)s.m_dead) continue; // wait for the cooldown and the death animation
+                // 0.11.0 (user: the only player inside a lockdown died and nobody could get back in): a player who died inside a running
+                // lockdown comes back inside - next to a living teammate in the room, or where they died if nobody is alive in there.
+                bool lockInside = OlCoop.World.CoopLockdownRoom.Active && OlCoop.World.CoopLockdownRoom.Inside(s);
+                if (lockInside)
+                {
+                    var inRoom = OlCoop.World.CoopLockdownRoom.LivingInside(null);
+                    if (inRoom != null) { CoopLog.Write("DEATH", "died inside the lockdown; respawning next to netId=" + inRoom.c_player.netId.Value + " (also inside)"); ServerRespawn(s, inRoom); }
+                    else RespawnNearSpot(s, s.c_transform.position, s.c_transform.rotation, "inside the lockdown, nobody alive in it");
+                    s_death_time.Remove(id); s_timer_sent.Remove(id);
+                    continue;
+                }
                 var anchor = PickAnchor(s);
                 if (anchor == null)
                 {
@@ -230,6 +241,16 @@ namespace OlCoop.Death
                 if (d < bd) { bd = d; best = s; }
             }
             return best;
+        }
+
+        /// 0.11.0: respawn at a free spot around a position (the same search as next to a teammate).
+        static void RespawnNearSpot(PlayerShip s, Vector3 pos, Quaternion rot, string why)
+        {
+            var sp = new LevelData.SpawnPoint(pos, rot, 0);
+            Session.CoopHost.IgnoreShip = s;
+            try { Session.CoopHost.TryAroundPublic("lockdown room", pos, rot, UnityEngine.Random.Range(0, 12), ref sp); }
+            finally { Session.CoopHost.IgnoreShip = null; }
+            RespawnAt(s, sp.position, sp.orientation, why);
         }
 
         static void ServerRespawn(PlayerShip s, PlayerShip anchor)

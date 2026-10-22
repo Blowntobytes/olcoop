@@ -214,3 +214,48 @@ namespace OlCoop.Session
         static void Prefix() { if (CoopConfig.Active) GameplayManager.WheelSelectActive = false; }
     }
 }
+
+namespace OlCoop.Net
+{
+    /// N22 (0.11.0, user: a joiner sees a time bomb explode only after the slow motion): olmod's CreeperSyncExplode prefix on
+    /// Projectile.Explode holds a CLIENT's creeper/time-bomb explosion until the host's olmod msg 131 arrives (or the projectile is 4 s
+    /// past its lifetime). Co-op runs with IsMultiplayerActive, so it applies, but msg 131 never reaches co-op joiners (sent only to
+    /// clients with olmod net version 1) - the joiner's explosion waited out its lifetime, which the time bomb's slow motion stretches.
+    /// In co-op, let every machine explode its own copy right away (damage: each player's own shots are judged where they're seen).
+    [HarmonyLib.HarmonyPatch]
+    static class N22_NoOlmodExplodeHold
+    {
+        public const string OlmodTarget = "GameMod.CreeperSyncExplode:Prefix";
+        static bool Prepare() { return HarmonyLib.AccessTools.TypeByName("GameMod.CreeperSyncExplode") != null; }
+        static System.Reflection.MethodBase TargetMethod() { return HarmonyLib.AccessTools.Method(HarmonyLib.AccessTools.TypeByName("GameMod.CreeperSyncExplode"), "Prefix"); }
+        static bool Prefix(ref bool __result)
+        {
+            if (!CoopConfig.Active || Overload.GameplayManager.IsMultiplayer) return true;
+            __result = true; // olmod's prefix says "run the stock Explode"
+            return false;
+        }
+    }
+
+    /// N23 (0.11.0, user: another player's Thunderbolt sounds like your own): Projectile.Fire plays the Thunderbolt fire sound 2D when
+    /// `flag` is set, and flag = "owner is the local player" only while IsMultiplayerActive - which F7 turns off around Fire, so every
+    /// player's Thunderbolt played at our ears. Play other players' Thunderbolt at the muzzle (PlayCuePos), our own stays 2D.
+    [HarmonyLib.HarmonyPatch(typeof(global::Projectile), "Fire")]
+    static class N23a_RemoteFire
+    {
+        [System.ThreadStatic] public static bool Remote;
+        static void Prefix(UnityEngine.GameObject owner)
+        {
+            Remote = false;
+            if (!CoopConfig.Active || owner == null) return;
+            var p = owner.GetComponent<Overload.Player>();
+            Remote = p != null && !p.isLocalPlayer;
+        }
+        static System.Exception Finalizer(System.Exception __exception) { Remote = false; return __exception; }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(Overload.SFXCueManager), "PlayThunderboltFire")]
+    static class N23b_ThunderFire3D
+    {
+        static void Prefix(ref bool in_2d) { if (N23a_RemoteFire.Remote) in_2d = false; }
+    }
+}
