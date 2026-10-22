@@ -259,3 +259,37 @@ namespace OlCoop.Net
         static void Prefix(ref bool in_2d) { if (N23a_RemoteFire.Remote) in_2d = false; }
     }
 }
+
+namespace OlCoop.Net
+{
+    /// N24 (0.10.5, user: homing missiles must never follow a cloaked player): Projectile.HasAuthorityToFindTarget lets a CLIENT look for
+    /// a target only while it has none (in real MP the server re-targets and propagates). A joiner's copy of a robot missile that had
+    /// locked onto the joiner kept steering at it after the joiner cloaked - FindPlayerTarget, the only place with the cloak check, was
+    /// never called again. In co-op a cloaked player is now never a live homing target: TargetAlive() says no, the stock loop drops the
+    /// lock, and the next search (FindPlayerTarget / FindEnemyTarget) skips the cloaked ship. Any missile, any machine, any owner.
+    [HarmonyLib.HarmonyPatch(typeof(global::Projectile), "TargetAlive")]
+    static class N24_NoHomingOnCloaked
+    {
+        static readonly System.Reflection.FieldInfo f_player = HarmonyLib.AccessTools.Field(typeof(global::Projectile), "m_cur_target_player");
+        static readonly System.Reflection.FieldInfo f_target = HarmonyLib.AccessTools.Field(typeof(global::Projectile), "m_cur_target");
+        static int s_logged;
+        static void Postfix(global::Projectile __instance, ref bool __result)
+        {
+            if (!__result || !CoopConfig.Active || Overload.GameplayManager.IsMultiplayer) return;
+            try
+            {
+                var p = f_player != null ? f_player.GetValue(__instance) as Overload.Player : null;
+                if (p == null && f_target != null)
+                {
+                    var t = f_target.GetValue(__instance) as UnityEngine.Transform;
+                    var ship = t != null ? t.GetComponent<Overload.PlayerShip>() : null;
+                    if (ship != null) p = ship.c_player;
+                }
+                if (p == null || !p.m_cloaked) return;
+                __result = false;
+                if (s_logged++ < 10) CoopLog.Write("COMBAT", "homing projectile lost its lock on cloaked netId=" + p.netId.Value + (p.isLocalPlayer ? " (us)" : ""));
+            }
+            catch (System.Exception ex) { CoopLog.Error("N24", ex); }
+        }
+    }
+}

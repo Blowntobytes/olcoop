@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.5-alpha (2026-10-21) - homing missiles ignore cloaked players, UNTESTED build (all players must run 0.10.5-alpha; protocol 34)
+- Fix (user: homing missiles should never follow a cloaked player): a homing missile that had locked onto a joiner kept chasing it
+  after the joiner cloaked - in co-op a joiner's copy of a missile never looks for a new target while it has one, and only that search
+  checks the cloak. Now a cloaked player is never a homing target for any missile on any machine: the lock drops at once and the next
+  search skips the cloaked ship. Log: "homing projectile lost its lock on cloaked netId=...".
+- Checked (user question): no other weapon sound plays for everyone. Every other weapon/ship sound that plays "in your head" is only
+  played for your own ship (fire sounds, Thunderbolt charge, Driller, flares, boost, cloak/invulnerability/overdrive). The one that
+  every player hears is the time bomb's slow-motion start - by design, since the slow motion affects everyone.
+
 ## 0.10.4-alpha (2026-10-21) - map teleport + six fixes, UNTESTED build (all players must run 0.10.4-alpha; protocol 34)
 User report (3-player run, 0.10.3) + host and joiner logs.
 - New: teleport to a player from the map. Tap PRIMARY FIRE to pick a player (it cycles through everyone alive), tap SECONDARY FIRE to

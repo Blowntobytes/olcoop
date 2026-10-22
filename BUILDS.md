@@ -100,3 +100,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.2-alpha | 33 | 10-21 | seen (user: only 2 friends per page) | - | - | host CO-OP buttons: LOAD GAME / PUBLIC-PRIVATE in the right column; tag v0.10.2-alpha, build-standalone, dist/olcoop-0.10.2-alpha.zip |
 | 0.10.3-alpha | 33 | 10-21 | tested (3 players, user report) | - | - | host friend list starts under the centred items; tag v0.10.3-alpha, build-standalone, dist/olcoop-0.10.3-alpha.zip |
 | 0.10.4-alpha | 34 | 10-21 | untested | - | - | map teleport; fixes map reveal, cloak, points, time bomb, thunderbolt sound, lockdowns; tag v0.10.4-alpha, build-standalone, dist/olcoop-0.10.4-alpha.zip |
+| 0.10.5-alpha | 34 | 10-21 | untested | - | - | homing ignores cloaked players; tag v0.10.5-alpha, build-standalone, dist/olcoop-0.10.5-alpha.zip |
