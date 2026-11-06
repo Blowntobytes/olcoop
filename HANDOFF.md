@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.6 alpha"). Protocol = 34 (in build.sh). Message ids used so far: 160-217 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 319 patches, 0 problems, 0.10.6;
+  `VERSION` ("0.10.7 alpha"). Protocol = 34 (in build.sh). Message ids used so far: 160-217 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 320 patches, 0 problems, 0.10.7;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1181,3 +1181,14 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   N23a_RemoteFire.ThunderFire(in_2d && !Remote, str, pos). Logs "[INIT] remote Thunderbolt fire sound: 1 call(s) rerouted".
 - Other 0.10.4/0.10.5 targets checked: ChunkManager/SaveLoad static ctors only allocate arrays; LevelStart, Projectile, UIElement,
   GameplayManager, Automap have none.
+
+## 0.10.7-alpha status (2026-11-06) - build-standalone, UNTESTED. Protocol 34 (no new messages).
+- Workspace was reset before this build: repo restored from publish/olcoop-latest.bundle (0.10.6, ea99213), Mono reinstalled, all
+  105 Overload_Data/Managed DLLs + GameMod.dll/0Harmony.dll restaged, VerifyPatches rebuilt (0.10.6 re-verified: 319, 0 problems).
+  refs/ (decompiled source) was NOT regenerated - run tools/decompile/build-and-run.sh before work that needs it.
+- User: JOIN IN PROGRESS check box. CoopSettings.JoinInProgress (default true, olcoop-settings.txt joininprogress=on|off).
+  CoopRun (Session.cs, ticked from GameManager.Update): Active from the host's first level (LevelIsLoaded + GAMEPLAY) until the host
+  is on MAIN_MENU in MENU state; Roster = CoopSaves.IdOf of every verified joiner seen in a level. CoopHost.OnHello rejects (same
+  REJECT| path as version mismatch -> joiner stops retrying) when JoinInProgress is off, the run is active and the id is not in the
+  roster (unknown id = IP joiner before its name arrives -> treated as new). Host UI: half item ID 34 under PUBLIC/PRIVATE; PIN
+  line moved under it.

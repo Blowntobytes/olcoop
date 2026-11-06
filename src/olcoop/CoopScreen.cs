@@ -21,7 +21,7 @@ namespace OlCoop.UI
         public static readonly MenuState msCoop = (MenuState)121;
         public static readonly UIElementType uiCoop = (UIElementType)123;
         public const int MainMenuItemId = 40;
-        const int ID_HOST = 0, ID_OVERLAY = 1, ID_LEAVE = 3, ID_READY = 4, ID_CAMPAIGN = 5, ID_CHALLENGE = 6, ID_PREV = 8, ID_NEXT = 9, ID_IP = 2, ID_IPFIELD = 7, ID_IPGO = 30, ID_LISTED = 31, ID_PIN = 32, ID_LOADCOOP = 33, ID_FRIEND0 = 10, MAX_FRIENDS = 20, ID_BACK = 100;
+        const int ID_HOST = 0, ID_OVERLAY = 1, ID_LEAVE = 3, ID_READY = 4, ID_CAMPAIGN = 5, ID_CHALLENGE = 6, ID_PREV = 8, ID_NEXT = 9, ID_IP = 2, ID_IPFIELD = 7, ID_IPGO = 30, ID_LISTED = 31, ID_PIN = 32, ID_LOADCOOP = 33, ID_LATEJOIN = 34, ID_FRIEND0 = 10, MAX_FRIENDS = 20, ID_BACK = 100;
         static int s_page, s_per_page = 1;
         static readonly MethodInfo s_goBack = AccessTools.Method(typeof(MenuManager), "GoBack");
 
@@ -152,8 +152,12 @@ namespace OlCoop.UI
                 {
                     right += 50f;
                     uie.SelectAndDrawHalfItem(SteamLink.Listed ? "PUBLIC" : "PRIVATE", new Vector2(440f, right), ID_LISTED, false);
-                    uie.DrawStringSmall("PIN: " + SteamLink.Pin + " - ANYONE WITH IT CAN JOIN", new Vector2(440f, right + 44f), 0.42f, StringOffset.CENTER, UIManager.m_col_hi4, 1f, -1f);
                 }
+                // 0.10.7 (user): JOIN IN PROGRESS on/off - may a new player join once the run has started?
+                right += 50f;
+                uie.SelectAndDrawHalfItem("JOIN IN PROGRESS: " + (OlCoop.Death.CoopSettings.JoinInProgress ? "ON" : "OFF"), new Vector2(440f, right), ID_LATEJOIN, false);
+                if (lobby)
+                    uie.DrawStringSmall("PIN: " + SteamLink.Pin + " - ANYONE WITH IT CAN JOIN", new Vector2(440f, right + 44f), 0.42f, StringOffset.CENTER, UIManager.m_col_hi4, 1f, -1f);
                 if (save != null) uie.DrawStringSmall("SAVED: " + (save.LevelName ?? save.LevelFile ?? "?").ToUpperInvariant(), new Vector2(440f, top - 30f), 0.36f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
                 // 0.10.3 (user): the friend rows sit in the centre, between the session players (left) and the right column, so they
                 // start right under the centred items instead of under the (now 4-button) right column: room for more friends per page.
@@ -315,6 +319,13 @@ namespace OlCoop.UI
                     else if (sel == ID_IPGO) { IpLink.Connect(); MenuManager.PlaySelectSound(); if (CoopConfig.IsJoiner) MenuManager.SetDefaultSelection(ID_LEAVE); }
                     else if (sel == ID_OVERLAY) { SteamLink.OpenInviteOverlay(); MenuManager.PlaySelectSound(); }
                     else if (sel == ID_LISTED) { SteamLink.SetListed(!SteamLink.Listed); MenuManager.PlaySelectSound(); }
+                    else if (sel == ID_LATEJOIN)
+                    {
+                        OlCoop.Death.CoopSettings.JoinInProgress = !OlCoop.Death.CoopSettings.JoinInProgress;
+                        OlCoop.Death.CoopSettings.Save();
+                        CoopLog.Write("HOST", "join in progress " + (OlCoop.Death.CoopSettings.JoinInProgress ? "ON (anyone may join a running game)" : "OFF (only players from this run may join once it started)"));
+                        MenuManager.PlaySelectSound();
+                    }
                     else if (sel == ID_PIN)
                     {
                         if (s_pin.Length == 4) { SteamLink.JoinByPin(s_pin); s_pin = ""; }

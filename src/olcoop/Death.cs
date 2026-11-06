@@ -34,6 +34,8 @@ namespace OlCoop.Death
         }
         public static float RespawnDelay = 10f;
         public static bool FriendlyFire = false;
+        /// 0.10.7: host setting - may a NEW player join once the run has started (players from the run may always rejoin).
+        public static bool JoinInProgress = true;
         /// Local preference (not set by the host): pilot names above teammates.
         public static bool ShowNames = true;
         public static int FlareColor = 0; // own setting (0.6.8): index into OlCoop.World.CoopFlares.Names
@@ -62,6 +64,7 @@ namespace OlCoop.Death
                     if (k == "deathmode") { try { Mode = (DeathMode)Enum.Parse(typeof(DeathMode), v, true); } catch { } }
                     if (k == "flarecolor") { int fc; if (int.TryParse(v, out fc)) FlareColor = fc; }
                     if (k == "shownames") ShowNames = !(v == "0" || v.ToLowerInvariant() == "false" || v.ToLowerInvariant() == "off");
+                    if (k == "joininprogress") JoinInProgress = !(v == "0" || v.ToLowerInvariant() == "false" || v.ToLowerInvariant() == "off");
                     if (k == "friendlyfire") FriendlyFire = v == "1" || v.ToLowerInvariant() == "true" || v.ToLowerInvariant() == "on";
                     if (k == "respawndelay")
                     {
@@ -81,6 +84,7 @@ namespace OlCoop.Death
             {
                 File.WriteAllText(FilePath, "# olcoop co-op options (host decides for everyone)\r\ndeathmode=" + Mode + "\r\nrespawndelay=" +
                     RespawnDelay.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\r\nfriendlyfire=" + (FriendlyFire ? "on" : "off") +
+                    "\r\njoininprogress=" + (JoinInProgress ? "on" : "off") +
                     "\r\n# shownames is your own setting, not the host's\r\nshownames=" + (ShowNames ? "on" : "off") + "\r\nflarecolor=" + FlareColor + "\r\n");
             }
             catch (Exception ex) { CoopLog.Error("CoopSettings.Save", ex); }

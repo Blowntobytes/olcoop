@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.7-alpha (2026-11-06) - JOIN IN PROGRESS option, UNTESTED build (all players must run 0.10.7-alpha; protocol 34)
+- New (user): JOIN IN PROGRESS: ON / OFF, a small button on the host's CO-OP screen (right column, under PUBLIC / PRIVATE).
+  ON (default, as before): anyone can join a running game. OFF: once the run has started (the host's first level), a new player is
+  turned away with "THE HOST'S RUN IS ALREADY IN PROGRESS - JOINING IS CLOSED". Players who were in the run can always rejoin
+  (matched by Steam account). The run ends when the host is back on the main menu. The choice is saved with the co-op options.
+- Log lines: [HOST] run started / run roster / REJECT ... run in progress / rejoining / run over.
+
 ## 0.10.6-alpha (2026-10-21) - fixes the crash on startup in 0.10.4/0.10.5, UNTESTED build (all players must run 0.10.6-alpha; protocol 34)
 - Fix (user: the last two builds crash on startup): unity.log shows a native crash while olmod loads the mod - Harmony patching
   SFXCueManager.PlayThunderboltFire (0.10.4's Thunderbolt sound fix) ran that class's static constructor, which loads the game's sound

@@ -96,6 +96,17 @@ namespace OlCoop.Session
                     msg.conn.Disconnect();
                     return;
                 }
+                // 0.10.7 (user): JOIN IN PROGRESS off - once the run started, only players who were in it may (re)join
+                string who = OlCoop.Combat.CoopSaves.IdOf(msg.conn);
+                if (!OlCoop.Death.CoopSettings.JoinInProgress && CoopRun.Active && (who == null || !CoopRun.Roster.Contains(who)))
+                {
+                    CoopLog.Write("HOST", "REJECT conn " + msg.conn.connectionId + " (" + (who ?? "unknown id") + "): run in progress, JOIN IN PROGRESS is off");
+                    msg.conn.Send(CoopNet.MsgWelcome, new StringMessage("REJECT|The host's run is already in progress - joining is closed"));
+                    msg.conn.FlushChannels();
+                    msg.conn.Disconnect();
+                    return;
+                }
+                if (CoopRun.Active && who != null && CoopRun.Roster.Contains(who)) CoopLog.Write("HOST", "conn " + msg.conn.connectionId + " (" + who + ") was in this run; rejoining");
                 Verified.Add(msg.conn.connectionId);
                 msg.conn.Send(CoopNet.MsgWelcome, new StringMessage("OK|" + CoopVersion.Full));
                 CoopLog.Write("HOST", "conn " + msg.conn.connectionId + " (" + msg.conn.address + ") verified " + text);
@@ -850,5 +861,46 @@ namespace OlCoop.Session
             }
             catch (Exception ex) { CoopLog.Error("S4", ex); }
         }
+    }
+}
+
+namespace OlCoop.Session
+{
+    /// 0.10.7: is the host's run in progress, and who is in it (for JOIN IN PROGRESS). A run starts with the host's first level and
+    /// ends when the host is back on the main menu outside a level. Everyone in a level with the host is added to the roster, so a
+    /// player who drops can rejoin even when JOIN IN PROGRESS is off. Players are identified like co-op saves (Steam account / pilot).
+    public static class CoopRun
+    {
+        public static bool Active;
+        public static readonly System.Collections.Generic.HashSet<string> Roster = new System.Collections.Generic.HashSet<string>();
+        static float s_next;
+
+        public static void Tick()
+        {
+            if (!CoopConfig.IsHost) { if (Active) { Active = false; Roster.Clear(); } return; }
+            if (Time.realtimeSinceStartup < s_next) return;
+            s_next = Time.realtimeSinceStartup + 1f;
+            if (GameplayManager.LevelIsLoaded && GameManager.m_game_state == GameManager.GameState.GAMEPLAY)
+            {
+                if (!Active) { Active = true; Roster.Clear(); CoopLog.Write("HOST", "run started (JOIN IN PROGRESS " + (OlCoop.Death.CoopSettings.JoinInProgress ? "on" : "off") + ")"); }
+                foreach (var c in NetworkServer.connections)
+                {
+                    if (c == null || c.connectionId == 0 || !c.isConnected || !CoopHost.Verified.Contains(c.connectionId)) continue;
+                    string id = OlCoop.Combat.CoopSaves.IdOf(c);
+                    if (id != null && Roster.Add(id)) CoopLog.Write("HOST", "run roster: + " + id);
+                }
+            }
+            else if (Active && GameManager.m_game_state == GameManager.GameState.MENU && MenuManager.m_menu_state == MenuState.MAIN_MENU)
+            {
+                Active = false; Roster.Clear();
+                CoopLog.Write("HOST", "run over (host on the main menu); joining open again");
+            }
+        }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(GameManager), "Update")]
+    static class RUN1_Tick
+    {
+        static void Postfix() { try { CoopRun.Tick(); } catch (System.Exception ex) { CoopLog.Error("RUN1", ex); } }
     }
 }
