@@ -29,6 +29,7 @@ namespace OlCoop.Robots
         public const short Explode = 168;       // H->J reliable
         public const short FireBatch = 169;     // H->J reliable (joiners judge these shots' damage on their own ship since 0.8.2 - a lost shot would be damage immunity)
         public const short Hit = 214;           // J->H RobotHitMsg (joiner's local hit on a robot)
+        public const short NeedRobot = 218;     // J->H IntegerMessage (0.10.8): I get state for this robot id but never got its spawn
 
         public const int ChReliable = 0, ChUnrelSeq = 1, ChUnrel = 2;
     }
@@ -541,6 +542,21 @@ namespace OlCoop.Robots
         }
 
         /// The joiner discards its own robots and rebuilds the host's exact current set (works for saves, mid-level joins, NG+).
+        static int s_need_logged;
+        /// 0.10.8: a joiner is missing a robot we stream: send its spawn (alive ones only).
+        public static void OnNeedRobot(NetworkMessage msg)
+        {
+            try
+            {
+                ushort id = (ushort)msg.ReadMessage<IntegerMessage>().value;
+                Robot r;
+                bool ok = CoopRobots.ById.TryGetValue(id, out r) && r != null && r.alive && !r.m_dying;
+                if (ok) SendSpawnNow(msg.conn, id, r);
+                if (s_need_logged++ < 30) CoopLog.Write("RSYNC", "host: conn " + msg.conn.connectionId + " was missing robot id=0x" + id.ToString("X4") + (ok ? " (" + r.robot_type + " at " + r.transform.position.ToString("F0") + "): spawn re-sent" : ": not alive here, nothing sent"));
+            }
+            catch (Exception ex) { CoopLog.Error("OnNeedRobot", ex); }
+        }
+
         public static void OnRegistryReady(NetworkMessage msg)
         {
             var m = msg.ReadMessage<RegistryReadyMsg>();
@@ -613,6 +629,23 @@ namespace OlCoop.Robots
 
         public static bool WorldSynced;
 
+        // 0.10.8 (user: invisible bot; 0.10.3 log: the host streamed 3 live robots the joiner never created, for minutes): a robot we
+        // get state for but don't have is asked for (msg 218, once per id per 3 s); the host answers with its spawn if it is alive.
+        static readonly Dictionary<ushort, float> s_asked = new Dictionary<ushort, float>();
+        static int s_ask_logged;
+        static void AskForRobot(ushort id)
+        {
+            if (!WorldSynced) return; // the host's full set is still on its way
+            float now = Time.realtimeSinceStartup, t;
+            if (s_asked.TryGetValue(id, out t) && now - t < 3f) return;
+            s_asked[id] = now;
+            var c = Client.GetClient();
+            if (c == null || !c.isConnected) return;
+            c.Send(RNet.NeedRobot, new IntegerMessage(id));
+            if (s_ask_logged++ < 30) CoopLog.Write("RSYNC", "joiner: host sends state for robot id=0x" + id.ToString("X4") + " that we don't have; asked for it");
+        }
+        public static void ResetAsks() { s_asked.Clear(); s_ask_logged = 0; }
+
         public static void OnState(NetworkMessage msg)
         {
             var m = msg.ReadMessage<StateBatchMsg>();
@@ -622,7 +655,7 @@ namespace OlCoop.Robots
             {
                 CoopRobots.RxEntries++;
                 Robot r;
-                if (!CoopRobots.ById.TryGetValue(s.id, out r) || r == null) { CoopRobots.RxUnknown++; continue; }
+                if (!CoopRobots.ById.TryGetValue(s.id, out r) || r == null) { CoopRobots.RxUnknown++; AskForRobot(s.id); continue; }
                 Puppet p;
                 if (!CoopRobots.Puppets.TryGetValue(s.id, out p)) { p = new Puppet(); CoopRobots.Puppets[s.id] = p; }
                 if (p.t1 < 0f) { p.t0 = m.hostTime - 0.05f; p.p0 = s.pos; p.r0 = s.rot; }
@@ -809,7 +842,7 @@ namespace OlCoop.Robots
         }
 
         static int s_spawned;
-        public static void ResetForLevel() { s_pending.Clear(); s_spawned = 0; WorldSynced = false; }
+        public static void ResetForLevel() { s_pending.Clear(); s_spawned = 0; WorldSynced = false; ResetAsks(); }
     }
 
     // ================================================================= patches
@@ -824,6 +857,7 @@ namespace OlCoop.Robots
             if (!CoopConfig.IsHost) return;
             NetworkServer.RegisterHandler(RNet.RegistryReady, RobotHostNet.OnRegistryReady);
             NetworkServer.RegisterHandler(RNet.Hit, RobotHostNet.OnHit);
+            NetworkServer.RegisterHandler(RNet.NeedRobot, RobotHostNet.OnNeedRobot);
         }
     }
 

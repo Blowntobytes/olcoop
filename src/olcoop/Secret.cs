@@ -25,6 +25,31 @@ namespace OlCoop.World
         static bool s_requested;
         public static void ResetForLevel() { s_requested = false; }
 
+        // 0.10.8: host guard against repeated switches (see SW1)
+        static float s_last_switch = -999f;
+        static string s_visited; // main level whose secret level the team already went to (this visit)
+        public static string BlockReason()
+        {
+            var l = GameplayManager.Level;
+            if (l == null) return "no level";
+            if (l.IsSecret) return "already in a secret level";
+            if (string.IsNullOrEmpty(l.SecretLevel)) return "this level has no secret level";
+            if (Time.realtimeSinceStartup - s_last_switch < 15f) return "a secret switch happened " + (Time.realtimeSinceStartup - s_last_switch).ToString("F1") + " s ago";
+            if (s_visited != null && string.Compare(s_visited, l.FileName, true) == 0) return "the team already visited this level's secret level";
+            if (!GameplayManager.LevelIsLoaded || GameplayManager.m_gameplay_state != GameplayState.PLAYING) return "level not running (" + GameplayManager.m_gameplay_state + ")";
+            return null;
+        }
+        public static void NoteSwitch() { s_last_switch = Time.realtimeSinceStartup; s_visited = GameplayManager.Level != null ? GameplayManager.Level.FileName : null; }
+        public static void NoteReturn() { s_last_switch = Time.realtimeSinceStartup; }
+        /// A level load that is neither a secret level nor the return to the visited level ends the visit.
+        public static void LevelLoaded()
+        {
+            var l = GameplayManager.Level;
+            if (l == null || l.IsSecret) return;
+            if (s_visited != null && string.Compare(s_visited, l.FileName, true) != 0) { s_visited = null; }
+        }
+        public static void NewGame() { s_visited = null; }
+
         public static LevelInfo FindSecret(Mission m, string name)
         {
             if (m == null || f_secret_levels == null) return null;
@@ -107,6 +132,13 @@ namespace OlCoop.World
             if (!CoopWorld.Active) return true;
             if (CoopWorld.IsHost)
             {
+                // 0.10.8 (user 11-08: switches not destroyed after the return, host HUD gone, invisible bots): in the 0.10.3 run the switch
+                // fired THREE times - 70 ms after the first (already in cm_caverns: the stash was overwritten with the secret level's
+                // lists) and 2.6 s after returning to sp_outer_02 (stash overwritten with empty lists, secret.dat re-saved from a
+                // half-loaded level, everyone sent to cm_caverns again). One secret visit per level visit; never from inside one.
+                string why = CoopSecret.BlockReason();
+                if (why != null) { CoopLog.Write("FLOW", "host: secret level switch ignored (" + why + ")"); return false; }
+                CoopSecret.NoteSwitch();
                 try { CoopWorld.StashForSecret(GameplayManager.Level != null ? GameplayManager.Level.FileName : "?"); } catch (Exception ex) { CoopLog.Error("SW1 stash", ex); }
                 CoopLog.Write("FLOW", "host: switching to the secret level (" + (GameplayManager.Level != null ? GameplayManager.Level.SecretLevel : "?") + ")");
                 return true;
@@ -125,7 +157,7 @@ namespace OlCoop.World
         static bool Prefix()
         {
             if (!CoopWorld.Active) return true;
-            if (CoopWorld.IsHost) { s_logged = false; CoopLog.Write("FLOW", "host: secret level over; returning to the main level"); return true; }
+            if (CoopWorld.IsHost) { s_logged = false; CoopSecret.NoteReturn(); CoopLog.Write("FLOW", "host: secret level over; returning to the main level"); return true; }
             if (!CoopConfig.IsJoiner) return true;
             try
             {
@@ -149,5 +181,12 @@ namespace OlCoop.World
     static class SW3_Reset
     {
         static void Prefix() { CoopSecret.ResetForLevel(); SW2_JoinerNoReturnFromSecret.Reset(); }
+        static void Postfix() { if (CoopWorld.IsHost) { try { CoopSecret.LevelLoaded(); } catch (Exception ex) { CoopLog.Error("SW3", ex); } } }
+    }
+
+    [HarmonyPatch(typeof(GameplayManager), "CreateNewGame")]
+    static class SW4_NewGame
+    {
+        static void Postfix(bool saved_game) { if (!saved_game) CoopSecret.NewGame(); }
     }
 }

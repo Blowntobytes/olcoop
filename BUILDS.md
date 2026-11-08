@@ -103,3 +103,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.5-alpha | 34 | 10-21 | CRASHES ON STARTUP | - | - | homing ignores cloaked players; tag v0.10.5-alpha, build-standalone, dist/olcoop-0.10.5-alpha.zip |
 | 0.10.6-alpha | 34 | 10-21 | untested | - | - | startup crash fixed (no Harmony patch on SFXCueManager); tag v0.10.6-alpha, build-standalone, dist/olcoop-0.10.6-alpha.zip |
 | 0.10.7-alpha | 34 | 11-06 | untested | - | - | JOIN IN PROGRESS option; tag v0.10.7-alpha, build-standalone, dist/olcoop-0.10.7-alpha.zip |
+| 0.10.8-alpha | 35 | 11-08 | untested | - | - | one secret visit per level visit; missing-robot request; tag v0.10.8-alpha, build-standalone, dist/olcoop-0.10.8-alpha.zip |

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.8-alpha (2026-11-08) - secret level fixes + missing robots, UNTESTED build (all players must run 0.10.8-alpha; protocol 35)
+User report (host + joiner logs, a 0.10.3 run): an invisible bot; the host's HUD gone after coming back from the secret level until
+the next level; the red switches in level 2 not destroyed for the joiner after the secret level.
+- Fix: the secret level switch fired three times in that run - once when the joiner found it, again 70 ms later (already in the
+  secret level) and again 2.6 s after the return to level 2, which sent everyone into the secret level a second time. The repeats
+  overwrote the host's record of level 2's opened doors, destroyed switches and keys (the joiner got "destroyed=0" after the final
+  return) and made the game save level 2 while it was still loading. Now there is one secret visit per level visit: no switch from
+  inside a secret level, none within 15 s of a switch or return, none after the team already went. Ignored switches are logged.
+  The host HUD problem started with that half-loaded save; it should be gone with this fix - tell me if it comes back.
+- Fix: invisible robots. A joiner that gets updates for a robot it never received now asks the host for it, and the host re-sends
+  it (log: "asked for it" / "spawn re-sent", with the robot id, type and position).
+- Protocol 35 (new missing-robot request message).
+
 ## 0.10.7-alpha (2026-11-06) - JOIN IN PROGRESS option, UNTESTED build (all players must run 0.10.7-alpha; protocol 34)
 - New (user): JOIN IN PROGRESS: ON / OFF, a small button on the host's CO-OP screen (right column, under PUBLIC / PRIVATE).
   ON (default, as before): anyone can join a running game. OFF: once the run has started (the host's first level), a new player is

@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.7 alpha"). Protocol = 34 (in build.sh). Message ids used so far: 160-217 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 320 patches, 0 problems, 0.10.7;
+  `VERSION` ("0.10.8 alpha"). Protocol = 35 (in build.sh). Message ids used so far: 160-218 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 321 patches, 0 problems, 0.10.8;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1192,3 +1192,17 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   REJECT| path as version mismatch -> joiner stops retrying) when JoinInProgress is off, the run is active and the id is not in the
   roster (unknown id = IP joiner before its name arrives -> treated as new). Host UI: half item ID 34 under PUBLIC/PRIVATE; PIN
   line moved under it.
+
+## 0.10.8-alpha status (2026-11-08) - build-standalone, UNTESTED. Protocol 35.
+- Logs (testers on 0.10.3): host olcoop-20261108-151519, joiner olcoop-20261108-151938.
+- Secret: host SwitchToSecret ran at 15:36:39.214 (joiner request), 15:36:39.287 (Level already cm_caverns, SecretLevel '': stash
+  overwritten with cm_caverns lists) and 15:38:33.554 (2.6 s after the return LoadLevel sp_outer_02: stash overwritten with empty
+  lists, secret.dat saved from a half-loaded level, second cm_caverns visit). Final return 15:40:53: "restored catch-up lists
+  (scripts=0 destroyed=0)" -> joiner "catch-up destroyed=0" (switches intact). Caller of the repeats not logged (likely the
+  ScriptSecretLevel trigger firing again for a ship inside it). Fix: CoopSecret.BlockReason in SW1 (host): IsSecret, empty
+  SecretLevel, <15 s since switch/return, level already visited (s_visited, cleared by SW3 postfix on another level / SW4 new game),
+  not PLAYING. Host HUD loss after the final return: no error logged; attributed to the half-loaded secret.dat - unproven.
+- Robots: sp_outer_03 15:58-16:03 joiner "unknownId=3" every window = 3 live host robots never spawned on the joiner (cause not
+  logged). The 94 unknown at 15:41:03 were the restored save's inactive robots (host n=133 inactiveAtInit=93 vs joiner 93), harmless.
+  Fix: RobotJoinNet.AskForRobot on unknown state id (after WorldSynced, once per id per 3 s) -> msg 218 -> RobotHostNet.OnNeedRobot
+  SendSpawnNow if alive. Logs the ids so the cause can be found next time.
