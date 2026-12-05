@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.12-alpha (2026-12-05) - VR keyboard, UNTESTED build (all players must run 0.10.12-alpha; protocol 36)
+- New (user): a virtual keyboard in VR. When a text field is waiting for typing (new pilot name, JOIN BY IP, JOIN WITH PIN, the
+  game's password/code fields), a keyboard appears on the menu in the headset. Move over the keys with the D-pad / stick (or the
+  arrow keys) and press select (A / Enter) to type; SPACE, DELETE and DONE are on the bottom row. DONE finishes the field (like
+  Enter) and closes the keyboard until you leave and re-enter the field. While it is open, up/down/left/right/select move over the
+  keyboard instead of the menu behind it; B / back still leaves the screen. Typing on a physical keyboard keeps working.
+  Flat screen: unchanged (no keyboard drawn).
+
 ## 0.10.11-alpha (2026-12-05) - LEAVE SESSION button moved up, UNTESTED build (all players must run 0.10.11-alpha; protocol 36)
 - Changed (user, screenshot: the button sat at the very bottom-left corner, partly cut off): the between-levels LEAVE SESSION button
   is now higher up and further in from the left edge.

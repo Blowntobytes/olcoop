@@ -98,7 +98,7 @@ namespace OlCoop.UI
                 if (clip.Length <= 64) Typed = Filter(clip);
                 return false;
             }
-            foreach (char c in Input.inputString)
+            foreach (char c in OlCoop.UI.VrKeyboard.InputString())
             {
                 if (c == '\b') { if (Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); SFXCueManager.PlayRawSoundEffect2D(SoundEffect.hud_notify_bot_died, 0.4f, UnityEngine.Random.Range(-0.15f, -0.05f)); } }
                 else if (c == '\n' || c == '\r') return true;

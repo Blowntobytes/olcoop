@@ -107,3 +107,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.9-alpha | 36 | 12-05 | untested | - | - | escape-timer restart, loadout kept on restart, team stats, turret damage, energy sockets, wall-bump sound, banner throb, hold-Esc leave, death messages, robot visibility check; tag v0.10.9-alpha, build-standalone, dist/olcoop-0.10.9-alpha.zip |
 | 0.10.10-alpha | 36 | 12-05 | untested | - | - | LEAVE SESSION button between levels, death text, host restart loadout check, boss visible on joiners, energy center for all, lobby upgrade points, no banner on final cutscene; tag v0.10.10-alpha, build-standalone, dist/olcoop-0.10.10-alpha.zip |
 | 0.10.11-alpha | 36 | 12-05 | untested | - | - | LEAVE SESSION button moved up/in; tag v0.10.11-alpha, build-standalone, dist/olcoop-0.10.11-alpha.zip |
+| 0.10.12-alpha | 36 | 12-05 | untested | - | - | VR virtual keyboard for text fields; tag v0.10.12-alpha, build-standalone, dist/olcoop-0.10.12-alpha.zip |

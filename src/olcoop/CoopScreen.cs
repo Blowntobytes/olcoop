@@ -263,7 +263,7 @@ namespace OlCoop.UI
         /// typed letters/digits fill the pin, backspace deletes, the 4th character joins right away.
         static void ReadPinKeys()
         {
-            foreach (char c in Input.inputString)
+            foreach (char c in OlCoop.UI.VrKeyboard.InputString())
             {
                 if (c == '\b') { if (s_pin.Length > 0) s_pin = s_pin.Substring(0, s_pin.Length - 1); continue; }
                 if (!char.IsLetterOrDigit(c) || s_pin.Length >= 4) continue;

@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.11 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 331 patches, 0 problems, 0.10.11;
+  `VERSION` ("0.10.12 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 337 patches, 0 problems, 0.10.12;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1252,3 +1252,12 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## 0.10.11-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36.
 - Only change: LEAVE SESSION button position UI_LEFT+230, UI_BOTTOM-150 (user screenshot: too low, clipped at the left edge).
+
+## 0.10.12-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36.
+- VR keyboard (VrKeyboard.cs): all text input reads Input.inputString (stock: MenuManager.PilotNewUpdate, MenuManager.ProcessInputField
+  [MpMatchSetup password, GameOn codes]; chat PlayerShip.UpdateChatMessage NOT included). VK3 transpiles those to VrKeyboard.InputString()
+  (marks "listening" this frame + appends pending virtual keys); CoopScreen.ReadPinKeys and IpLink.ProcessInput call it directly.
+  Open = VRActive && listened within 2 frames && game state MENU && not closed by DONE. Element type 127 (menu surface, like the VR
+  status panel). VK1/VK2 prefixes on Controls.JustPressed/IsPressed return false for MENU_UP/DOWN/LEFT/RIGHT/SELECT while open (Bypass
+  for our own reads). Controls .cctor is plain data (safe to patch, unlike SFXCueManager). MENU_BACK not captured. Keys drawn at
+  y 70..270 (screen centre); layout may need moving once seen in the headset.
