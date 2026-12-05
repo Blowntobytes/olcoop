@@ -349,3 +349,31 @@ namespace OlCoop.Net
         }
     }
 }
+
+namespace OlCoop.Net
+{
+    /// N28 (0.10.9, user: "the energy center charges only one player at a time; if another player enters it stops charging").
+    /// TriggerEnergy.OnTriggerStay runs only on the server: AddEnergyDefault on the HOST's copy of each ship, and olmod forwards it to
+    /// a joiner only while that copy reads below 100 - but a joiner's energy is its own (olmod sniper packets), so the host's copy is
+    /// a stale number and the joiner's charging stopped and started at random. In co-op each machine charges its own ship: the host's
+    /// trigger skips other players' ships, a joiner's trigger tops up its own (15 per second, max 100, like the stock code).
+    [HarmonyLib.HarmonyPatch(typeof(global::TriggerEnergy), "OnTriggerStay")]
+    static class N28_EachChargesOwnShip
+    {
+        static int s_logged;
+        static bool Prefix(UnityEngine.Collider other)
+        {
+            if (!CoopConfig.Active || Overload.GameplayManager.IsMultiplayer || other == null) return true;
+            var p = other.GetComponent<Overload.Player>();
+            if (p == null) return true;
+            if (UnityEngine.Networking.NetworkServer.active) return p.isLocalPlayer;
+            if (!p.isLocalPlayer) return false;
+            float e = (float)p.m_energy;
+            if (e >= 100f) return false;
+            p.m_energy = UnityEngine.Mathf.Min(e + 15f * RUtility.FRAMETIME_FIXED, 100f);
+            if (p.c_player_ship != null) p.c_player_ship.m_energy_flash = UnityEngine.Mathf.Min(1f, p.c_player_ship.m_energy_flash + 0.5f * 15f * RUtility.FRAMETIME_FIXED);
+            if (s_logged++ < 3) CoopLog.Write("ITEM", "joiner: energy center charging our ship: " + e.ToString("F1") + " -> " + ((float)p.m_energy).ToString("F1"));
+            return false;
+        }
+    }
+}

@@ -324,7 +324,7 @@ namespace OlCoop.Death
         }
         public static void ShowDeath(string name)
         {
-            GameplayManager.AddHUDMessage("CO-OP: " + name + " WAS DESTROYED", -1, true);
+            GameplayManager.AddHUDMessage(name + " WAS DESTROYED", -1, true);
             CoopLog.Write("DEATH", "HUD: " + name + " was destroyed");
         }
 
@@ -337,6 +337,8 @@ namespace OlCoop.Death
         }
 
         static string s_reset_reason;
+        /// 0.10.9: set by a restart; StartLevel's postfix logs the host's restored loadout (stock RESTART LEVEL data).
+        public static bool RestartPending;
         static string Ending { get { return GameplayManager.IsChallengeMode ? " - RUN OVER" : " - RESTARTING LEVEL"; } }
         static void ScheduleReset(string reason)
         {
@@ -361,6 +363,7 @@ namespace OlCoop.Death
                 return;
             }
             CoopLog.Write("DEATH", "restarting level for everyone");
+            RestartPending = true;
             Spectate.Stop(GameManager.m_player_ship);
             GameplayManager.DoneLevel(GameplayManager.DoneReason.Quit);
             try { OlCoop.World.HostReady.SkipGateForRestart(); } catch (Exception ex) { CoopLog.Error("reset gate", ex); }
@@ -1123,6 +1126,35 @@ namespace OlCoop.Death
             if (!CoopConfig.Active || GameplayManager.IsMultiplayer) return;
             try { FriendlyFireRules.LearnLayers(__instance); FriendlyFireRules.IgnoreOwner(__instance); }
             catch (Exception ex) { CoopLog.Error("FF2", ex); }
+        }
+    }
+}
+
+namespace OlCoop.Death
+{
+    /// 0.10.9 (user: a restart must give the host AND joiners the loadout they had when the level started). The host gets it from
+    /// stock StartLevel (m_restarting_level -> Player.Deserialize(m_level_start_player_data)); the joiner from CoopLoadout.RestartingLevel.
+    /// Log the host's loadout after the restart so a test run shows it; re-apply the snapshot if StartLevel didn't (flag still set).
+    [HarmonyLib.HarmonyPatch(typeof(Overload.GameplayManager), "StartLevel")]
+    static class D20_HostRestartLoadout
+    {
+        static void Postfix()
+        {
+            if (!CoopDeath.RestartPending) return;
+            CoopDeath.RestartPending = false;
+            try
+            {
+                var lp = Overload.GameManager.m_local_player;
+                if (lp == null || !OlCoop.Robots.CoopRobots.IsHost) return;
+                if (Overload.GameplayManager.m_restarting_level && Overload.GameplayManager.m_level_start_player_data != null)
+                {
+                    lp.Deserialize(Overload.GameplayManager.m_level_start_player_data);
+                    Overload.GameplayManager.m_restarting_level = false;
+                    CoopLog.Write("COMBAT", "host: restart - stock code didn't restore our start loadout; restored it");
+                }
+                CoopLog.Write("COMBAT", "host: restart - our loadout: " + OlCoop.Combat.CoopLoadout.CaptureOf(lp).Describe());
+            }
+            catch (System.Exception ex) { CoopLog.Error("D20", ex); }
         }
     }
 }

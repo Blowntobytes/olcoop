@@ -690,7 +690,7 @@ namespace OlCoop.Robots
         public static void ResetVisibleChecks() { s_vis_checked.Clear(); }
         static void CheckVisible(Robot r, RState s)
         {
-            if ((s.flags & RState.F_REVEALED) == 0 || r.m_init_hidden) return;
+            if ((s.flags & RState.F_REVEALED) == 0) return;
             float now = Time.realtimeSinceStartup, at;
             if (s_vis_checked.TryGetValue(s.id, out at) && now - at < 10f) return;
             s_vis_checked[s.id] = now;
@@ -823,6 +823,7 @@ namespace OlCoop.Robots
             }
         }
 
+        static int s_unhidden_logs;
         public static void OnSpawn(NetworkMessage msg)
         {
             var m = msg.ReadMessage<SpawnMsg>();
@@ -839,6 +840,15 @@ namespace OlCoop.Robots
             if (m.variant && !r.m_variant) r.MakeRobotVariant();
             CoopRobots.Register(r, m.id);
             if (m.hidden) { r.m_init_hidden = true; go.SetActive(false); }
+            else if (r.m_init_hidden)
+            {
+                // 0.10.9 (user: a later alien boss was invisible on the client, only its shots showed). Robot.Start switches the
+                // GameObject off when m_init_hidden is set, and the BOSS3B prefab has it set: the host reveals what it spawns
+                // itself, but every copy the joiner made (0x8003-0x8008 in the 12-04 log) died with visible=False. The host sent
+                // them as revealed, so clear the flag before Start runs.
+                r.m_init_hidden = false;
+                if (s_unhidden_logs++ < 20) CoopLog.Write("RSYNC", "apply spawn id=0x" + m.id.ToString("X4") + " " + (EnemyType)m.etype + ": prefab starts hidden, host has it revealed - kept visible");
+            }
             s_spawned++;
             if (m.id >= 0x8000 || s_spawned % 25 == 0) CoopLog.Write("RSYNC", "apply spawn id=0x" + m.id.ToString("X4") + " etype=" + (EnemyType)m.etype + " total=" + s_spawned + (m.hidden ? " hidden" : ""));
         }

@@ -472,7 +472,7 @@ namespace OlCoop.World
         {
             if (s_wait_shown) return;
             s_wait_shown = true;
-            GameplayManager.AddHUDMessage("LEVEL COMPLETE - WAITING FOR THE HOST", -1, true);
+            if (!CoopStatus.FinalCinematic) GameplayManager.AddHUDMessage("LEVEL COMPLETE - WAITING FOR THE HOST", -1, true);
             if (CoopStatus.Code < 1) CoopStatus.Set(0, "LEVEL COMPLETE - WAITING FOR THE HOST");
             CoopLog.Write("FLOW", "joiner: level complete; waiting for the host's next level (own EscapeLevel blocked)");
         }
@@ -1069,7 +1069,7 @@ namespace OlCoop.World
         }
         public static void DrawPanel(UIElement uie)
         {
-            if (s_text == null) return;
+            if (s_text == null || FinalCinematic) return;
             DrawText(uie, true);
             uie.DrawStringSmall(CoopVersion.Full.ToUpperInvariant() + " - CO-OP", new Vector2(0f, -160f), 0.4f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
         }
@@ -1085,42 +1085,53 @@ namespace OlCoop.World
             if (uie.m_alpha > s_alpha_max) s_alpha_max = uie.m_alpha;
             Color c = UIManager.m_col_hi5; c.a = a;
             UIManager.DrawStringAlignCenter(s_text, new Vector2(0f, -200f + 0.75f), 20f * 0.75f, c, -1f);
-            if (LeaveHintShown)
-            {
-                Color h = UIManager.m_col_ui2; h.a = 0.9f;
-                string t = s_hold_at >= 0f
-                    ? "LEAVING THE SESSION IN " + Mathf.Max(0f, LeaveHold - (Time.realtimeSinceStartup - s_hold_at)).ToString("F1") + " S - LET GO TO STAY"
-                    : "HOLD ESC (OR MENU BACK) FOR " + LeaveHold.ToString("F0") + " SECONDS TO LEAVE THE SESSION";
-                UIManager.DrawStringAlignCenter(t, new Vector2(0f, (panel ? -120f : -165f) + 0.4f), 20f * 0.4f, h, -1f);
-            }
         }
 
-        // 0.10.9 (user: "as a client between levels I couldn't find a button to leave the game"). Between levels (results, upgrades,
-        // briefing, the waiting screen) a joiner holds Esc / menu back for 2 s to leave - the same as the Esc menu's LEAVE SESSION.
-        const float LeaveHold = 2f;
-        static float s_hold_at = -1f;
         static float s_alpha_min = 9f, s_alpha_max = -9f;
-        static bool LeaveHintShown
+
+        // 0.10.9 (user: "as a client between levels I couldn't find a button to leave the game" - then: "just add a button to leave
+        // session in between levels"). A LEAVE SESSION button (its own menu element, so the headset shows it too) on the joiner's
+        // results / upgrade / briefing / waiting screens; choosing it is the Esc menu's LEAVE SESSION.
+        public static readonly UIElementType uiLeaveButton = (UIElementType)126;
+        public const int LeaveItemId = 199;
+        public static bool LeaveButtonShown
         {
             get
             {
-                if (!CoopConfig.IsJoiner || s_text == null) return false;
+                if (!CoopConfig.IsJoiner || GameplayManager.IsMultiplayer) return false;
                 if (GameplayManager.m_gameplay_state == GameplayState.PLAYING || GameplayManager.m_gameplay_state == GameplayState.EXIT) return false;
+                if (GameManager.m_game_state == GameManager.GameState.GAMEPLAY) return false;
                 var ms = MenuManager.m_menu_state;
                 return ms == MenuState.LEVEL_RESULTS || ms == MenuState.UPGRADE_MENU || ms == MenuState.LEVEL_BRIEFING || ms == MenuState.PLAY_GAME || ms == MenuState.SAVE_MENU;
             }
         }
-        static void LeaveTick()
+        static bool s_leave_logged;
+        static void LeaveButtonTick()
         {
-            if (!LeaveHintShown) { s_hold_at = -1f; return; }
-            bool held = Input.GetKey(KeyCode.Escape);
-            try { held |= Controls.IsPressed(CCInput.MENU_BACK); } catch { }
-            if (!held) { if (s_hold_at >= 0f) CoopLog.Write("UI", "joiner: leave hold released"); s_hold_at = -1f; return; }
-            if (s_hold_at < 0f) { s_hold_at = Time.realtimeSinceStartup; CoopLog.Write("UI", "joiner: holding Esc/back to leave (menu " + MenuManager.m_menu_state + ")"); return; }
-            if (Time.realtimeSinceStartup - s_hold_at < LeaveHold) return;
-            s_hold_at = -1f;
-            CoopLog.Write("UI", "joiner: left the session between levels (held Esc/back " + LeaveHold + " s in " + MenuManager.m_menu_state + ")");
+            bool want = LeaveButtonShown, have = UIManager.TypeExists(uiLeaveButton);
+            if (want && !have)
+            {
+                UIManager.CreateUIElement(UIManager.SCREEN_CENTER, 7001, uiLeaveButton);
+                if (!s_leave_logged) { s_leave_logged = true; CoopLog.Write("UI", "joiner: LEAVE SESSION button shown (menu " + MenuManager.m_menu_state + ")"); }
+            }
+            else if (!want && have) { UIManager.DestroyType(uiLeaveButton, true); s_leave_logged = false; }
+        }
+        public static void DrawLeaveButton(UIElement uie)
+        {
+            if (!LeaveButtonShown) return;
+            uie.SelectAndDrawItem("LEAVE SESSION", new Vector2(UIManager.UI_LEFT + 170f, UIManager.UI_BOTTOM - 50f), LeaveItemId, false, 0.6f, 0.6f);
+        }
+        /// MenuManager.Update prefix: the button was clicked / selected.
+        public static bool LeaveSelected()
+        {
+            if (!LeaveButtonShown || !UIManager.TypeExists(uiLeaveButton)) return false;
+            UIManager.MouseSelectUpdate();
+            if (UIManager.m_menu_selection != LeaveItemId || !UIManager.PushedSelect(-1)) return false;
+            CoopLog.Write("UI", "joiner: LEAVE SESSION chosen between levels (menu " + MenuManager.m_menu_state + ")");
+            MenuManager.PlaySelectSound();
+            try { UIManager.DestroyType(uiLeaveButton, true); } catch { }
             OlCoop.SteamNet.SessionEnd.LeaveNow();
+            return true;
         }
         public static void Ensure()
         {
@@ -1128,9 +1139,11 @@ namespace OlCoop.World
             if (want && !s_on) { UIManager.CreateOverlayElement(Vector2.zero, Slot, uiStatusOverlay, -1f); s_on = true; }
             else if (!want && s_on) { UIManager.ClearOverlayElement(Slot); s_on = false; }
         }
+        /// 0.10.9 (user): nothing over the campaign's final cutscene.
+        public static bool FinalCinematic { get { try { return GameplayManager.IsLastLevel && GameplayManager.m_gameplay_state != GameplayState.PLAYING; } catch { return false; } } }
         public static void Draw(UIElement uie)
         {
-            if (s_text == null) return;
+            if (s_text == null || FinalCinematic) return;
             DrawText(uie, false);
             if (!s_logged) { s_logged = true; CoopLog.Write("HUD", "drawing status banner"); }
             s_draws++;
@@ -1139,7 +1152,7 @@ namespace OlCoop.World
         static int s_draws, s_frames, s_reports; static float s_next;
         public static void Tick()
         {
-            try { LeaveTick(); } catch (Exception ex) { CoopLog.Error("leave hold", ex); }
+            try { LeaveButtonTick(); } catch (Exception ex) { CoopLog.Error("leave button", ex); }
             if (s_text == null) { s_draws = s_frames = 0; return; }
             s_frames++;
             if (Time.realtimeSinceStartup < s_next) return;
@@ -1163,6 +1176,7 @@ namespace OlCoop.World
     {
         static void Postfix(UIElement __instance)
         {
+            if (__instance.m_type == CoopStatus.uiLeaveButton) { try { CoopStatus.DrawLeaveButton(__instance); } catch (Exception ex) { CoopLog.Error("F13 leave", ex); } return; }
             if (__instance.m_type == CoopStatus.uiStatusPanel) { try { CoopStatus.DrawPanel(__instance); } catch (Exception ex) { CoopLog.Error("F13 panel", ex); } return; }
             if (__instance.m_type != CoopStatus.uiStatusOverlay) return;
             try { CoopStatus.Draw(__instance); } catch (Exception ex) { CoopLog.Error("F13", ex); }
@@ -1363,6 +1377,18 @@ namespace OlCoop.World
             foreach (var p in Overload.NetworkManager.m_Players)
                 if (p != null && Alive(p.c_player_ship) && Inside(p.c_player_ship)) return p.c_player_ship;
             return null;
+        }
+    }
+}
+
+namespace OlCoop.World
+{
+    [HarmonyPatch(typeof(MenuManager), "Update")]
+    static class F30_LeaveButtonSelect
+    {
+        static bool Prefix()
+        {
+            try { return !CoopStatus.LeaveSelected(); } catch (Exception ex) { CoopLog.Error("F30", ex); return true; }
         }
     }
 }

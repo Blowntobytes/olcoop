@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.10-alpha (2026-12-05) - follow-ups to 0.10.9 + four new fixes, UNTESTED build (all players must run 0.10.10-alpha; protocol 36)
+User feedback on 0.10.9 and new reports (joiner log of the 12-04 run, 0.10.8).
+- Changed (user): the hold-Esc-to-leave from 0.10.9 is gone. Between levels (results, upgrades, briefing, the waiting screen) a joiner
+  now has a LEAVE SESSION button at the bottom left (mouse / VR pointer); it does the same as the Esc menu's LEAVE SESSION.
+- Changed (user): the death message reads "<NAME> WAS DESTROYED".
+- Restart loadouts (user: host AND joiner must get their level-start loadout): the joiner part was fixed in 0.10.9; the host's comes
+  from the game's own RESTART LEVEL data. The host's loadout after a restart is now logged, and re-applied if the game didn't.
+- Fix: invisible boss on joiners (shots coming from nothing). The alien boss's copies are marked "start hidden"; the host reveals
+  them, but on a joiner the game hid each copy again a moment after it arrived (12-04 log: every one died "visible=False").
+  Copies the host has revealed now stay visible.
+- Fix: the energy center charged only one player at a time. The game charges ships only on the host, and the host only forwarded
+  it to a joiner while its out-of-date copy of that joiner's energy was below 100. Now each player's game charges its own ship,
+  so any number of players charge together.
+- Fix: upgrade points the host spent before a joiner joined were taken from the joiner too (new game on a later level). The joiner
+  now gets the points the host had when its upgrade screen opened.
+- Changed (user): no co-op "level complete" banner or message over the campaign's final cutscene.
+- Energy "drained to 10" near the alien door triggers: that is the 0.10.9 fix (olmod's message for the weak energy area around
+  those triggers set energy to at most 10, with the "ENERGY INCREASED TO 10" spam). The testers were still on 0.10.8.
+
 ## 0.10.9-alpha (2026-12-05) - ten fixes from the 12-02 run, UNTESTED build (all players must run 0.10.9-alpha; protocol 36)
 User report (host + 4 joiner logs, 0.10.8, two players).
 - Fix: escape countdown running out. After the secret level the team came back to level 11 with the reactor countdown still running;

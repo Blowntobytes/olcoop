@@ -265,9 +265,29 @@ namespace OlCoop.World
             return st == null || !st.Contains(MenuState.PAUSE_MENU);
         }
 
+        // 0.10.9: the host's upgrade points when its upgrade screen opened outside a level end (new game on a later level),
+        // recorded whether or not anyone has joined yet.
+        static string s_upg_level; static int s_upg_p1, s_upg_p2; static MenuState s_prev_menu;
+        static void TrackUpgradeScreen()
+        {
+            var ms = MenuManager.m_menu_state;
+            if (ms == MenuState.UPGRADE_MENU && s_prev_menu != MenuState.UPGRADE_MENU && !s_after_level)
+            {
+                var li = GameplayManager.Level; var lp = GameManager.m_local_player;
+                if (li != null && lp != null && (s_upg_level == null || string.Compare(s_upg_level, li.FileName, true) != 0))
+                {
+                    s_upg_level = li.FileName; s_upg_p1 = lp.m_upgrade_points1; s_upg_p2 = lp.m_upgrade_points2;
+                    CoopLog.Write("FLOW", "host: upgrade screen for '" + li.FileName + "' opened with " + s_upg_p1 + "/" + s_upg_p2 + " points (joiners get these)");
+                }
+            }
+            if (ms == MenuState.MAIN_MENU) s_upg_level = null;
+            s_prev_menu = ms;
+        }
+
         public static void Remind()
         {
             if (!CoopWorld.IsHost) return;
+            try { TrackUpgradeScreen(); } catch (Exception ex) { CoopLog.Error("TrackUpgradeScreen", ex); }
             // 0.6.14: a joiner who connects while the host is in its menus gets READY UP straight away (0.6.13 only offered it once the
             // host pressed start). The marks carry into the PLAY_GAME gate, so ready players don't wait there again.
             if (!s_on && !s_released && Joiners() > 0 && HostInLobby())
@@ -282,9 +302,13 @@ namespace OlCoop.World
             {
                 var li = GameplayManager.Level; var lp = GameManager.m_local_player; var story = GameManager.StoryMission;
                 int idx = li != null && story != null ? story.FindLevelIndex(li.FileName) : -1;
-                if (idx > 0 && lp != null && (lp.m_upgrade_points1 > 0 || lp.m_upgrade_points2 > 0))
+                // 0.10.9 (user: points the host spent before a joiner joined were gone for the joiner too): use the points the host had
+                // when its upgrade screen opened (TrackUpgradeScreen), not what is left now.
+                bool snap = s_upg_level != null && li != null && string.Compare(s_upg_level, li.FileName, true) == 0;
+                int p1 = snap ? s_upg_p1 : (lp != null ? lp.m_upgrade_points1 : 0), p2 = snap ? s_upg_p2 : (lp != null ? lp.m_upgrade_points2 : 0);
+                if (idx > 0 && lp != null && (p1 > 0 || p2 > 0))
                 {
-                    s_lobby_offer = li.FileName; s_points1 = lp.m_upgrade_points1; s_points2 = lp.m_upgrade_points2;
+                    s_lobby_offer = li.FileName; s_points1 = p1; s_points2 = p2;
                     ClearMarks(); // ready players spend their points first
                     s_next_remind = 0f;
                     CoopLog.Write("FLOW", "host: new game at '" + li.FileName + "' with upgrade points " + s_points1 + "/" + s_points2 + "; joiners get the upgrade screen too");
