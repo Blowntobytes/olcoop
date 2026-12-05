@@ -270,6 +270,7 @@ namespace OlCoop.UI
                 s_pin += char.ToUpperInvariant(c);
                 if (s_pin.Length == 4) { SteamLink.JoinByPin(s_pin); s_pin = ""; }
             }
+            OlCoop.UI.VrKeyboard.SetPreview("JOIN WITH PIN", s_pin);
         }
 
         public static void Update(ref float timer)

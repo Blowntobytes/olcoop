@@ -103,19 +103,36 @@ namespace OlCoop.UI
             else s_pending += k;
         }
 
+        // 0.10.14 (user screenshots of 0.10.13: menu items drawn through the keyboard, the black panel only covered the middle).
+        // The game draws all menu TEXT in a layer above its quads, so no panel can hide another element's text. While the keyboard
+        // is open it is a full dialog instead: every other UI element is skipped (VK8), and the keyboard shows the field's name and the
+        // text being typed. Frame sizes are full widths/heights (0.10.13 passed half sizes).
+        static string s_preview_title = "", s_preview_text = "";
+        static int s_preview_frame = -100;
+        public static void SetPreview(string title, string text)
+        {
+            s_preview_title = title ?? ""; s_preview_text = text ?? ""; s_preview_frame = Time.frameCount;
+        }
+
         public static void Draw(UIElement uie)
         {
             if (!s_open) return;
-            const float keyW = 62f, keyH = 50f;
-            float top = 70f;
-            // 0.10.13 (user: the keyboard was see-through, menu items showed under it): an opaque panel with the game's own frame
-            // (same calls as the stock dialog boxes: DrawFrameFullCenter tex 12 fill, DrawFrameEmptyCenter tex 8 border).
-            var centre = new Vector2(0f, top + 2f * keyH - 15f);
+            const float keyW = 64f, keyH = 52f, keysTop = -20f;
+            var centre = new Vector2(0f, 40f);
             Color fill = UIManager.m_col_black; fill.a = 1f;
-            for (int i = 0; i < 3; i++) UIManager.DrawFrameFullCenter(centre, 5f, 5f, 350f, 165f, fill, 12);
+            UIManager.DrawFrameFullCenter(centre, 5f, 5f, 760f, 470f, fill, 12);
             Color edge = UIManager.m_col_ub2; edge.a = 1f;
-            UIManager.DrawFrameEmptyCenter(centre, 14f, 14f, 350f, 165f, edge, 8);
-            uie.DrawStringSmall("D-PAD / STICK TO MOVE - SELECT TO TYPE - DONE TO FINISH", new Vector2(0f, top - 40f), 0.35f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
+            UIManager.DrawFrameEmptyCenter(centre, 14f, 14f, 760f, 470f, edge, 8);
+
+            bool havePreview = Time.frameCount - s_preview_frame <= 3;
+            string title = havePreview && s_preview_title != "" ? s_preview_title.ToUpperInvariant() : "TYPE";
+            UIManager.DrawStringAlignCenter(title, new Vector2(0f, -165f), 20f * 0.45f, WithA(UIManager.m_col_ui2, 1f), -1f);
+            Color box = UIManager.m_col_ui2; box.a = 1f;
+            UIManager.DrawFrameEmptyCenter(new Vector2(0f, -112f), 8f, 8f, 600f, 52f, box, 8);
+            string text = havePreview ? s_preview_text : "";
+            bool blink = ((int)(Time.realtimeSinceStartup * 2f) & 1) == 0;
+            UIManager.DrawStringAlignCenter(text + (blink ? "_" : " "), new Vector2(0f, -112f), 20f * 0.7f, WithA(UIManager.m_col_hi5, 1f), -1f);
+
             for (int r = 0; r < Rows.Length; r++)
             {
                 var row = Rows[r];
@@ -125,12 +142,15 @@ namespace OlCoop.UI
                 for (int c = 0; c < row.Length; c++)
                 {
                     bool sel = r == s_row && c == s_col;
-                    var pos = new Vector2(x0 + c * w, top + r * keyH);
-                    string label = sel ? "[" + row[c] + "]" : row[c];
-                    uie.DrawStringSmall(label, pos, sel ? 0.75f : 0.6f, StringOffset.CENTER, sel ? UIManager.m_col_hi5 : UIManager.m_col_ui1, 1f, -1f);
+                    var pos = new Vector2(x0 + c * w, keysTop + r * keyH);
+                    Color kc = sel ? UIManager.m_col_hi5 : UIManager.m_col_ui1; kc.a = 1f;
+                    UIManager.DrawFrameEmptyCenter(pos, 6f, 6f, w - 10f, keyH - 10f, WithA(sel ? UIManager.m_col_hi5 : UIManager.m_col_ub2, sel ? 1f : 0.6f), 8);
+                    UIManager.DrawStringAlignCenter(row[c], pos, 20f * (wide ? 0.5f : 0.6f), kc, -1f);
                 }
             }
+            UIManager.DrawStringAlignCenter("D-PAD / STICK TO MOVE  -  SELECT TO TYPE  -  DONE TO FINISH  -  BACK TO LEAVE THE SCREEN", new Vector2(0f, keysTop + Rows.Length * keyH + 10f), 20f * 0.32f, WithA(UIManager.m_col_ui2, 1f), -1f);
         }
+        static Color WithA(Color c, float a) { c.a = a; return c; }
 
         static readonly HashSet<CCInput> Captured = new HashSet<CCInput> { CCInput.MENU_UP, CCInput.MENU_DOWN, CCInput.MENU_LEFT, CCInput.MENU_RIGHT, CCInput.MENU_SELECT };
         /// While the keyboard is open, menu navigation keys drive the keyboard, not the menu behind it.
@@ -190,6 +210,28 @@ namespace OlCoop.UI
     static class VK4_Tick
     {
         static void Postfix() { try { VrKeyboard.Tick(); } catch (Exception ex) { CoopLog.Error("VK4", ex); } }
+    }
+
+    /// VK8: while the keyboard is open, no other UI element is drawn (their text would show through the keyboard).
+    [HarmonyPatch(typeof(UIElement), "Draw")]
+    static class VK8_KeyboardOnly
+    {
+        [HarmonyPriority(Priority.First)]
+        static bool Prefix(UIElement __instance) { return !VrKeyboard.Open || __instance.m_type == VrKeyboard.uiKeyboard; }
+    }
+
+    /// Previews: what the field holds right now.
+    [HarmonyPatch(typeof(MenuManager), "PilotNewUpdate")]
+    static class VK9_PilotPreview
+    {
+        static readonly FieldInfo f_name = AccessTools.Field(typeof(MenuManager), "m_new_pilot_name");
+        static void Postfix() { try { VrKeyboard.SetPreview("NEW PILOT NAME", f_name != null ? f_name.GetValue(null) as string : ""); } catch { } }
+    }
+
+    [HarmonyPatch(typeof(MenuManager), "ProcessInputField")]
+    static class VK10_FieldPreview
+    {
+        static void Postfix(ref string s, string title, bool hide) { VrKeyboard.SetPreview(title, hide ? new string('*', (s ?? "").Length) : s); }
     }
 
     [HarmonyPatch(typeof(UIElement), "Draw")]

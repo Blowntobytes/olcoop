@@ -98,12 +98,16 @@ namespace OlCoop.UI
                 if (clip.Length <= 64) Typed = Filter(clip);
                 return false;
             }
-            foreach (char c in OlCoop.UI.VrKeyboard.InputString())
+            try
             {
-                if (c == '\b') { if (Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); SFXCueManager.PlayRawSoundEffect2D(SoundEffect.hud_notify_bot_died, 0.4f, UnityEngine.Random.Range(-0.15f, -0.05f)); } }
-                else if (c == '\n' || c == '\r') return true;
-                else if (Typed.Length < 64 && Allowed(c)) { Typed += c; SFXCueManager.PlayRawSoundEffect2D(SoundEffect.hud_notify_bot_died, 0.5f, UnityEngine.Random.Range(0.1f, 0.2f)); }
+                foreach (char c in OlCoop.UI.VrKeyboard.InputString())
+                {
+                    if (c == '\b') { if (Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); SFXCueManager.PlayRawSoundEffect2D(SoundEffect.hud_notify_bot_died, 0.4f, UnityEngine.Random.Range(-0.15f, -0.05f)); } }
+                    else if (c == '\n' || c == '\r') return true;
+                    else if (Typed.Length < 64 && Allowed(c)) { Typed += c; SFXCueManager.PlayRawSoundEffect2D(SoundEffect.hud_notify_bot_died, 0.5f, UnityEngine.Random.Range(0.1f, 0.2f)); }
+                }
             }
+            finally { OlCoop.UI.VrKeyboard.SetPreview("HOST IP", Typed); }
             return false;
         }
 
