@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.11-alpha (2026-12-05) - LEAVE SESSION button moved up, UNTESTED build (all players must run 0.10.11-alpha; protocol 36)
+- Changed (user, screenshot: the button sat at the very bottom-left corner, partly cut off): the between-levels LEAVE SESSION button
+  is now higher up and further in from the left edge.
+
 ## 0.10.10-alpha (2026-12-05) - follow-ups to 0.10.9 + four new fixes, UNTESTED build (all players must run 0.10.10-alpha; protocol 36)
 User feedback on 0.10.9 and new reports (joiner log of the 12-04 run, 0.10.8).
 - Changed (user): the hold-Esc-to-leave from 0.10.9 is gone. Between levels (results, upgrades, briefing, the waiting screen) a joiner

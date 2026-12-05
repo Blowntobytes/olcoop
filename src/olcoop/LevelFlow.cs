@@ -1119,7 +1119,7 @@ namespace OlCoop.World
         public static void DrawLeaveButton(UIElement uie)
         {
             if (!LeaveButtonShown) return;
-            uie.SelectAndDrawItem("LEAVE SESSION", new Vector2(UIManager.UI_LEFT + 170f, UIManager.UI_BOTTOM - 50f), LeaveItemId, false, 0.6f, 0.6f);
+            uie.SelectAndDrawItem("LEAVE SESSION", new Vector2(UIManager.UI_LEFT + 230f, UIManager.UI_BOTTOM - 150f), LeaveItemId, false, 0.6f, 0.6f);
         }
         /// MenuManager.Update prefix: the button was clicked / selected.
         public static bool LeaveSelected()

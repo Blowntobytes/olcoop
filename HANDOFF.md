@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.10 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 331 patches, 0 problems, 0.10.10;
+  `VERSION` ("0.10.11 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 331 patches, 0 problems, 0.10.11;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1237,7 +1237,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 ## 0.10.10-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36 (no new messages).
 - Log: joiner olcoop-20261204-214738 (0.10.8, sp_alien_14 boss). User feedback on 0.10.9 items 1/2/5/8/9.
 - Leave: hold-Esc removed (user). CoopStatus.uiLeaveButton (element type 126) created by LeaveButtonTick for a joiner in LEVEL_RESULTS/
-  UPGRADE_MENU/LEVEL_BRIEFING/PLAY_GAME/SAVE_MENU; SelectAndDrawItem id 199 at UI_LEFT+170, UI_BOTTOM-50; F30 prefix on
+  UPGRADE_MENU/LEVEL_BRIEFING/PLAY_GAME/SAVE_MENU; SelectAndDrawItem id 199 at UI_LEFT+230, UI_BOTTOM-150 (0.10.11, user: was too low); F30 prefix on
   MenuManager.Update: MouseSelectUpdate + PushedSelect -> SessionEnd.LeaveNow. Keyboard/controller up-down can't reach it (stock menu lists).
 - Boss: Robot.Start does c_go.SetActive(false) when m_init_hidden; BOSS3B prefab has it set. OnSpawn clears m_init_hidden when the host
   sent hidden=false. CheckVisible no longer skips m_init_hidden robots.
@@ -1249,3 +1249,6 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   the 12-02 log). D20 logs "host: restart - our loadout" and re-applies if the flag is still set.
 - Final cutscene: CoopStatus.FinalCinematic (GameplayManager.IsLastLevel && not PLAYING) hides the banner and the LEVEL COMPLETE HUD line.
 - Item 1 (black screen after secret level + countdown): same as 12-02, covered by 0.10.9's escape-timer restart (testers were on 0.10.8).
+
+## 0.10.11-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36.
+- Only change: LEAVE SESSION button position UI_LEFT+230, UI_BOTTOM-150 (user screenshot: too low, clipped at the left edge).
