@@ -1,4 +1,4 @@
-// 0.10.12 (user: "in VR there is no keyboard - you have to type on the physical keyboard. Add a virtual keyboard like the RoR2 mod:
+// 0.10.12-0.10.13 (user: "in VR there is no keyboard - you have to type on the physical keyboard. Add a virtual keyboard like the RoR2 mod:
 // clicking into a text box (pilot name, IP address...) shows a keyboard in VR usable with a gamepad or keyboard").
 // Every text field in the game reads typed characters from UnityEngine.Input.inputString: MenuManager.PilotNewUpdate (pilot name),
 // MenuManager.ProcessInputField (password / code fields), and olcoop's JOIN BY IP and JOIN WITH PIN fields. Those reads now go through
@@ -24,7 +24,7 @@ namespace OlCoop.UI
             new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" },
             new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L", "-" },
             new[] { "Z", "X", "C", "V", "B", "N", "M", ".", ":", "_" },
-            new[] { "SPACE", "DELETE", "DONE" },
+            new[] { "SPACE", "BACKSPACE", "DONE" },
         };
 
         static int s_polled_frame = -100;
@@ -92,7 +92,7 @@ namespace OlCoop.UI
         {
             string k = Rows[s_row][s_col];
             if (k == "SPACE") s_pending += " ";
-            else if (k == "DELETE") s_pending += "\b";
+            else if (k == "BACKSPACE") s_pending += "\b";
             else if (k == "DONE")
             {
                 s_pending += "\r";
@@ -108,7 +108,14 @@ namespace OlCoop.UI
             if (!s_open) return;
             const float keyW = 62f, keyH = 50f;
             float top = 70f;
-            uie.DrawStringSmall("VIRTUAL KEYBOARD - D-PAD/STICK TO MOVE, SELECT TO TYPE, DONE TO FINISH", new Vector2(0f, top - 40f), 0.35f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
+            // 0.10.13 (user: the keyboard was see-through, menu items showed under it): an opaque panel with the game's own frame
+            // (same calls as the stock dialog boxes: DrawFrameFullCenter tex 12 fill, DrawFrameEmptyCenter tex 8 border).
+            var centre = new Vector2(0f, top + 2f * keyH - 15f);
+            Color fill = UIManager.m_col_black; fill.a = 1f;
+            for (int i = 0; i < 3; i++) UIManager.DrawFrameFullCenter(centre, 5f, 5f, 350f, 165f, fill, 12);
+            Color edge = UIManager.m_col_ub2; edge.a = 1f;
+            UIManager.DrawFrameEmptyCenter(centre, 14f, 14f, 350f, 165f, edge, 8);
+            uie.DrawStringSmall("D-PAD / STICK TO MOVE - SELECT TO TYPE - DONE TO FINISH", new Vector2(0f, top - 40f), 0.35f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
             for (int r = 0; r < Rows.Length; r++)
             {
                 var row = Rows[r];
@@ -134,6 +141,20 @@ namespace OlCoop.UI
     static class VK1_BlockMenuNavJust
     {
         static bool Prefix(CCInput cc_type, ref bool __result) { if (!VrKeyboard.Blocks(cc_type)) return true; __result = false; return false; }
+    }
+
+    /// 0.10.13 (user: the stick and D-pad still moved the menu): menus move with Controls.JustPressedMenuDirection/MenuDirection
+    /// (UIManager.ControllerMenu), which read the input counters directly, not through JustPressed.
+    [HarmonyPatch(typeof(Controls), "JustPressedMenuDirection")]
+    static class VK6_BlockMenuDirectionJust
+    {
+        static bool Prefix(ref bool __result) { if (!VrKeyboard.Blocks(CCInput.MENU_UP)) return true; __result = false; return false; }
+    }
+
+    [HarmonyPatch(typeof(Controls), "MenuDirection")]
+    static class VK7_BlockMenuDirection
+    {
+        static bool Prefix(ref Vector2 __result) { if (!VrKeyboard.Blocks(CCInput.MENU_UP)) return true; __result = Vector2.zero; return false; }
     }
 
     [HarmonyPatch(typeof(Controls), "IsPressed")]

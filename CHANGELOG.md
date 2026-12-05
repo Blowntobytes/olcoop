@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.13-alpha (2026-12-05) - VR keyboard fixes, UNTESTED build (all players must run 0.10.13-alpha; protocol 36)
+User test of 0.10.12 (new pilot screen):
+- Fix: the left stick and the D-pad still moved the menu behind the keyboard. Menus move with two other input checks
+  (Controls.JustPressedMenuDirection / MenuDirection) that 0.10.12 didn't block. While the keyboard is open the D-pad and stick now
+  only move over the keyboard, until you press DONE.
+- Fix: the keyboard was see-through (menu items showed under it). It now sits on a solid black panel with the game's own menu frame.
+- The bottom row is now SPACE, BACKSPACE, DONE (DELETE renamed to BACKSPACE; it always deleted the last character).
+
 ## 0.10.12-alpha (2026-12-05) - VR keyboard, UNTESTED build (all players must run 0.10.12-alpha; protocol 36)
 - New (user): a virtual keyboard in VR. When a text field is waiting for typing (new pilot name, JOIN BY IP, JOIN WITH PIN, the
   game's password/code fields), a keyboard appears on the menu in the headset. Move over the keys with the D-pad / stick (or the

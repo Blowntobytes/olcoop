@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.12 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 337 patches, 0 problems, 0.10.12;
+  `VERSION` ("0.10.13 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 339 patches, 0 problems, 0.10.13;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1261,3 +1261,9 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   status panel). VK1/VK2 prefixes on Controls.JustPressed/IsPressed return false for MENU_UP/DOWN/LEFT/RIGHT/SELECT while open (Bypass
   for our own reads). Controls .cctor is plain data (safe to patch, unlike SFXCueManager). MENU_BACK not captured. Keys drawn at
   y 70..270 (screen centre); layout may need moving once seen in the headset.
+
+## 0.10.13-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36.
+- User test 0.10.12 (new pilot screen): stick + D-pad left the keyboard; keyboard transparent. Cause: UIManager.ControllerMenu uses
+  Controls.JustPressedMenuDirection() / MenuDirection(), which read m_input_count[45..48] directly. VK6/VK7 block them while open
+  (PushedSelect = JustPressed(MENU_SELECT 49) / MENU_BACK 50, already handled). Panel: DrawFrameFullCenter(centre,5,5,350,165,black a=1,
+  tex 12) x3 + DrawFrameEmptyCenter(centre,14,14,350,165,m_col_ub2,8) (stock dialog calls use these textures). Key label BACKSPACE.
