@@ -104,3 +104,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.6-alpha | 34 | 10-21 | untested | - | - | startup crash fixed (no Harmony patch on SFXCueManager); tag v0.10.6-alpha, build-standalone, dist/olcoop-0.10.6-alpha.zip |
 | 0.10.7-alpha | 34 | 11-06 | untested | - | - | JOIN IN PROGRESS option; tag v0.10.7-alpha, build-standalone, dist/olcoop-0.10.7-alpha.zip |
 | 0.10.8-alpha | 35 | 11-08 | untested | - | - | one secret visit per level visit; missing-robot request; tag v0.10.8-alpha, build-standalone, dist/olcoop-0.10.8-alpha.zip |
+| 0.10.9-alpha | 36 | 12-05 | untested | - | - | escape-timer restart, loadout kept on restart, team stats, turret damage, energy sockets, wall-bump sound, banner throb, hold-Esc leave, death messages, robot visibility check; tag v0.10.9-alpha, build-standalone, dist/olcoop-0.10.9-alpha.zip |

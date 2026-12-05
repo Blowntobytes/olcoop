@@ -791,6 +791,8 @@ namespace OlCoop.Session
             CoopClient.LevelArrived();
             bool inLevel = GameManager.m_game_state == GameManager.GameState.GAMEPLAY || GameplayManager.LevelIsLoaded;
             CoopLog.Write("JOIN", "loading host's campaign level '" + name + "' (story index " + idx + ")" + (inLevel ? " from inside a level" : ""));
+            if (inLevel && GameplayManager.Level != null && string.Compare(GameplayManager.Level.FileName, name, true) == 0)
+                try { OlCoop.Combat.CoopLoadout.RestartingLevel(name); } catch (Exception ex) { CoopLog.Error("restart loadout", ex); }
             if (inLevel) { OlCoop.Death.Spectate.Stop(null); GameplayManager.DoneLevel(GameplayManager.DoneReason.Quit); }
             UIManager.DestroyAll(true);
             if (OlCoop.Robots.CoopRobots.HostDifficulty >= 0 && OlCoop.Robots.CoopRobots.HostDifficulty != (int)GameplayManager.DifficultyLevel)

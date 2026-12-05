@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.8 alpha"). Protocol = 35 (in build.sh). Message ids used so far: 160-218 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 321 patches, 0 problems, 0.10.8;
+  `VERSION` ("0.10.9 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 328 patches, 0 problems, 0.10.9;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1206,3 +1206,30 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   logged). The 94 unknown at 15:41:03 were the restored save's inactive robots (host n=133 inactiveAtInit=93 vs joiner 93), harmless.
   Fix: RobotJoinNet.AskForRobot on unknown state id (after WorldSynced, once per id per 3 s) -> msg 218 -> RobotHostNet.OnNeedRobot
   SendSpawnNow if alive. Logs the ids so the cause can be found next time.
+
+## 0.10.9-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36.
+- Logs (0.10.8, 12-02): host olcoop-20261202-211432 (_host), joiners -211631, -215839, -220000, -220128, -220342 (same joiner, rejoins).
+- Decompiler: ILSpy can't be installed here (dot.net and api.nuget.org are blocked by the workspace proxy; dotnet-sdk-8.0 installed from
+  Ubuntu apt works but can't fetch tools). Read game code with `ikdasm Assembly-CSharp.dll > /tmp/claude-0/ac.il` (and GameMod.dll ->
+  gm.il). USER RULE (12-05): ask before downloading/installing anything new.
+- Escape timer: GameplayManager.EscapeUpdate kills the local ship once at EscapeTimer<0 (m_escape_count=-1). Host log 21:57:30-21:58:30:
+  timer -53.9, never ended. Fix: CoopDeath.HostTick schedules reset "THE ESCAPE TIMER RAN OUT" (MustEscape, !EscapeAlien, not challenge,
+  not secret level).
+- Restart loadout: joiner 22:57:48 CreateNewGame on same level -> wlevel all 1. Fix: CoopLoadout.s_level_start (captured when the
+  loadout is first sent each level) re-applied as carry when C1 loads the SAME level from inside it (Session.cs RestartingLevel).
+- Stats: results read m_secrets_found/not_found, m_cryos_picked_up, m_powerups_pickedup (List<StatsPowerupInfo>), m_game_time_elapsed,
+  *_mission. Stats.cs: host DoneLevel(Escaped) -> msg 219; joiner writes them every frame while not PLAYING/EXIT until LoadLevel.
+- Turrets: PropReactorTurret targets GameManager.m_player_ship (local only). H1: joiner reports turret hits (robotId 0xFFFF, owner null
+  on host); host blocks turret damage to remote ships unless ApplyingReport.
+- Energy sockets: AlienTriggerEnergyWeak -> Player.AddWeakEnergy(15*dt, 10) [Server]. olmod MPSniperPacketsAddWeakEnergy postfix
+  sends msg 135 always; olmod client sets Min(e+amt, 10). N25 skips that postfix in co-op; N26 tops up the joiner locally.
+- Wall bumps: PlayerShip.PlayLevelCollideSound plays 2D for any ship. N27: local ship only.
+- Banner flicker: frames drawn 243/243 every report, so the flicker was element m_alpha. Banner text now UIManager.DrawStringAlignCenter
+  with its own alpha (0.45-1.0, 2.5 rad/s); the 2-s report logs "elementAlpha min-max" to confirm.
+- Leave between levels: CoopStatus.LeaveTick - joiner, banner up, menu LEVEL_RESULTS/UPGRADE_MENU/LEVEL_BRIEFING/PLAY_GAME/SAVE_MENU,
+  hold Esc or CCInput.MENU_BACK 2 s -> SessionEnd.LeaveNow. Logs [UI] holding / released / left.
+- Death message: host HostTick first death -> AnnounceDeath (HUD on host unless own ship) + msg 220 "netId|NAME"; joiner skips own.
+- Invisible robots: 0.10.8 ask/re-send worked (host "spawn re-sent", 33+58 asks; "not alive here" for dead ones). Added
+  RobotJoinNet.CheckVisible (revealed on host but GO off / all renderers off and not cloaked -> turn on + log). Cause still unproven.
+- Not changed: olmod "steam server receive: KeyNotFoundException ... MPTweaksOnLoadoutDataMessage.ClientModifiersValid" once per level
+  on the host (olmod's loadout tweak lookup for a co-op joiner) - harmless so far, not investigated.

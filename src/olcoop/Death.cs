@@ -118,6 +118,7 @@ namespace OlCoop.Death
         public const short Config = 172;       // H->J  mode + delay
         public const short RespawnTimer = 173; // H->J  netId + seconds (or -1 = waiting for a living teammate)
         public const short TeamReset = 175;    // H->J  reason
+        public const short Died = 220;         // H->J  "netId|NAME" (0.10.9: a teammate's death on everyone's HUD)
     }
 
     public class ConfigMsg : MessageBase
@@ -185,12 +186,20 @@ namespace OlCoop.Death
                 {
                     s_death_time[id] = now;
                     CoopLog.Write("DEATH", "player netId=" + id + " died; mode=" + CoopSettings.Effective + " alive=" + ships.FindAll(Alive).Count);
+                    try { AnnounceDeath(s); } catch (Exception ex) { CoopLog.Error("AnnounceDeath", ex); }
                     if (CoopSettings.Effective == DeathMode.Hardcore) ScheduleReset("HARDCORE - A PLAYER DIED");
                 }
             }
             // 0.7.0: countdown challenge respawns like multiplayer - the clock, not deaths, ends the run
             bool countdown = GameplayManager.IsChallengeMode && ChallengeManager.CountdownMode;
             if (s_reset_at < 0f && ships.Count > 0 && alive == 0 && !countdown) ScheduleReset("TEAM WIPED");
+            // 0.10.9 (user, 12-02 run): the escape countdown ran out (21:57, after a secret level). Stock EscapeUpdate kills each machine's
+            // OWN ship once (m_escape_count = -1) and expects single player's game over; in co-op the dead respawned, the timer stayed
+            // negative (-53 s on the host) and the level never ended - the host was stuck until a joiner, rejoining with a fresh local
+            // countdown, found the exit. A run-out timer restarts the level for everyone, like single player's reload.
+            if (s_reset_at < 0f && GameplayManager.MustEscape && !GameplayManager.EscapeAlien && GameplayManager.EscapeTimer < 0f && !GameplayManager.IsChallengeMode
+                && GameplayManager.Level != null && !GameplayManager.Level.IsSecret)
+                ScheduleReset("THE ESCAPE TIMER RAN OUT");
 
             if (s_reset_at >= 0f)
             {
@@ -298,6 +307,25 @@ namespace OlCoop.Death
             if (s_leave_at < 0f) return;
             s_leave_at = -1f;
             CoopLog.Write("DEATH", "restart leave cancelled: the team is exiting");
+        }
+
+        /// 0.10.9 (user): tell everyone when a teammate dies. The dying player gets the stock death screen/messages already.
+        static void AnnounceDeath(PlayerShip s)
+        {
+            if (s == null || s.c_player == null) return;
+            string name = Hud.CoopHud.NameOf(s.c_player);
+            if (string.IsNullOrEmpty(name)) name = "A TEAMMATE";
+            name = name.ToUpperInvariant();
+            uint id = s.c_player.netId.Value;
+            if (!s.c_player.isLocalPlayer) ShowDeath(name);
+            var m = new StringMessage(id + "|" + name);
+            foreach (var c in NetworkServer.connections)
+                if (c != null && c.connectionId != 0 && c.isConnected && Session.CoopHost.Verified.Contains(c.connectionId)) c.Send(DNet.Died, m);
+        }
+        public static void ShowDeath(string name)
+        {
+            GameplayManager.AddHUDMessage("CO-OP: " + name + " WAS DESTROYED", -1, true);
+            CoopLog.Write("DEATH", "HUD: " + name + " was destroyed");
         }
 
         static void SendTimer(uint netId, float seconds)
@@ -859,6 +887,13 @@ namespace OlCoop.Death
                 FriendlyFireRules.Apply();
             });
             c.RegisterHandler(DNet.RespawnTimer, msg => { var m = msg.ReadMessage<TimerMsg>(); CoopDeath.OnTimer(m.netId, m.seconds); });
+            c.RegisterHandler(DNet.Died, msg =>
+            {
+                var v = msg.ReadMessage<StringMessage>().value ?? "";
+                int bar = v.IndexOf('|'); uint id; string name = bar >= 0 ? v.Substring(bar + 1) : v;
+                if (bar > 0 && uint.TryParse(v.Substring(0, bar), out id) && GameManager.m_local_player != null && GameManager.m_local_player.netId.Value == id) return;
+                CoopDeath.ShowDeath(name);
+            });
             c.RegisterHandler(DNet.TeamReset, msg =>
             {
                 var m = msg.ReadMessage<StringMessage>();

@@ -107,7 +107,19 @@ namespace OlCoop.Combat
         {
             if (!CoopConfig.Active || GameplayManager.IsMultiplayer) return true;
             var robot = di.robot_owner ?? (di.owner != null ? di.owner.GetComponent<Robot>() : null);
-            if (robot == null) return true; // lava, friendly fire, self damage, reactor turrets: stock path
+            if (robot == null)
+            {
+                // 0.10.9 (user: "wall turret aimed and shot at client but didn't do damage"): PropReactorTurret aims at
+                // GameManager.m_player_ship - each machine's turret shoots that machine's own ship, so a joiner's hits were dropped
+                // at the client's !IsServer gate and the host's turret never shoots joiners. Report them like robot hits.
+                if (di.owner != null && di.owner.GetComponent<global::PropReactorTurret>() != null)
+                {
+                    if (OlCoop.Robots.CoopRobots.IsHost) return __instance.isLocalPlayer || CoopShipDamage.ApplyingReport;
+                    if (OlCoop.Robots.CoopRobots.IsJoiner && __instance.isLocalPlayer && !(bool)__instance.m_dead && !(bool)__instance.m_dying)
+                        CoopShipDamage.SendHit(null, di);
+                }
+                return true; // lava, friendly fire, self damage: stock path
+            }
             if (OlCoop.Robots.CoopRobots.IsHost)
             {
                 if (__instance.isLocalPlayer || M1_MeleeVictim.Swinging || CoopShipDamage.ApplyingReport) return true;
@@ -129,11 +141,11 @@ namespace OlCoop.Combat
         {
             var c = Client.GetClient();
             if (c == null || !c.isConnected) return;
-            ushort id;
-            if (!OlCoop.Robots.CoopRobots.TryId(robot, out id)) id = 0xFFFF;
+            ushort id = 0xFFFF;
+            if (robot != null && !OlCoop.Robots.CoopRobots.TryId(robot, out id)) id = 0xFFFF;
             c.Send(HNet.ShipHit, new ShipHitMsg { robotId = id, damage = di.damage, type = (byte)di.type, weapon = (byte)di.weapon, stun = di.stun_multiplier,
                 pushForce = di.push_force, pushTorque = di.push_torque, pos = di.pos, pushDir = di.push_dir });
-            if (s_sent_logged++ < 20) CoopLog.Write("COMBAT", "joiner: robot " + (id == 0xFFFF ? "?" : id.ToString()) + " hit my ship for " + di.damage.ToString("F1") + " -> host");
+            if (s_sent_logged++ < 20) CoopLog.Write("COMBAT", "joiner: " + (robot == null ? "reactor turret" : "robot " + (id == 0xFFFF ? "?" : id.ToString())) + " hit my ship for " + di.damage.ToString("F1") + " -> host");
         }
 
         /// Host: apply a joiner's reported robot hit to our copy of that joiner's ship.
@@ -288,6 +300,25 @@ namespace OlCoop.Combat
             var m = Capture(p);
             c.Send(LNet.Loadout, m);
             CoopLog.Write("COMBAT", "joiner: sent loadout to host: " + m.Describe());
+            // 0.10.9: remember the loadout this level started with, for a restart of the same level (team wipe, escape timer)
+            s_level_start = m; s_level_start_name = GameplayManager.Level != null ? GameplayManager.Level.FileName : null;
+        }
+
+        // 0.10.9 (user, 12-02 run: "after we both died at the same time all my spent upgrade points were reset"). A team-wipe restart
+        // loads the same level with CreateNewGame, whose default loadout (IMPULSE, every weapon level 1) replaced the joiner's: at 22:57 the
+        // weapon levels went [4,1,1,1,2,1,3,2] -> [1,1,1,1,1,1,1,0] with no carry to restore them. A restart now re-applies the loadout
+        // the joiner had when that level started - the same rule as a co-op save load.
+        static LoadoutMsg s_level_start;
+        static string s_level_start_name;
+        public static void RestartingLevel(string name)
+        {
+            if (s_level_start == null || s_level_start_name == null || string.Compare(s_level_start_name, name, true) != 0)
+            {
+                CoopLog.Write("COMBAT", "joiner: restart of '" + name + "' - no level-start loadout recorded for it");
+                return;
+            }
+            s_carry = s_level_start; s_carry_taken = true;
+            CoopLog.Write("COMBAT", "joiner: restart of '" + name + "' - restoring the loadout this level started with: " + s_carry.Describe());
         }
 
         public static LoadoutMsg CaptureOf(Player p) { return Capture(p); }

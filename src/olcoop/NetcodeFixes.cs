@@ -304,3 +304,48 @@ namespace OlCoop.Net
         }
     }
 }
+
+namespace OlCoop.Net
+{
+    /// N25 (0.10.9, user: "near the alien energy sockets my energy gets drained to 10 every time - 'ENERGY INCREASED TO 10'"): the weak
+    /// recharge field (AlienTriggerEnergyWeak) calls Player.AddWeakEnergy(15/s, max 10) on the server, which only tops a ship up to 10.
+    /// olmod's MPSniperPacketsAddWeakEnergy postfix then sends msg 135 to the client UNCONDITIONALLY, and olmod's client handler sets
+    /// energy = Min(energy + amount, 10) - every tick in the field cut a joiner's energy to 10. In co-op that postfix is skipped; N26
+    /// gives the joiner the stock top-up itself (energy is the joiner's own under olmod's sniper packets).
+    [HarmonyLib.HarmonyPatch]
+    static class N25_NoOlmodWeakEnergyPacket
+    {
+        public const string OlmodTarget = "GameMod.MPSniperPacketsAddWeakEnergy:Postfix";
+        static bool Prepare() { return HarmonyLib.AccessTools.TypeByName("GameMod.MPSniperPacketsAddWeakEnergy") != null; }
+        static System.Reflection.MethodBase TargetMethod() { return HarmonyLib.AccessTools.Method(HarmonyLib.AccessTools.TypeByName("GameMod.MPSniperPacketsAddWeakEnergy"), "Postfix"); }
+        static bool Prefix() { return !CoopConfig.Active || Overload.GameplayManager.IsMultiplayer; }
+    }
+
+    /// N26: the joiner's own ship in a weak recharge field gets the stock top-up (to max_energy) locally.
+    [HarmonyLib.HarmonyPatch(typeof(Overload.Player), "AddWeakEnergy")]
+    static class N26_JoinerWeakEnergy
+    {
+        static int s_logged;
+        static void Prefix(Overload.Player __instance, float energy, float max_energy)
+        {
+            if (!CoopConfig.IsJoiner || Overload.GameplayManager.IsMultiplayer || UnityEngine.Networking.NetworkServer.active || !__instance.isLocalPlayer) return;
+            float e = (float)__instance.m_energy;
+            if (e >= max_energy) return;
+            __instance.m_energy = UnityEngine.Mathf.Min(e + energy, max_energy);
+            if (s_logged++ < 3) CoopLog.Write("ITEM", "joiner: weak recharge field: energy " + e.ToString("F1") + " -> " + ((float)__instance.m_energy).ToString("F1") + " (max " + max_energy + ")");
+        }
+    }
+
+    /// N27 (0.10.9, user: "the sound I make running into a wall transfers to the host even though I am far away"):
+    /// PlayerShip.PlayLevelCollideSound plays a 2D cue for whichever ship hit the level, and the host simulates every ship. In co-op
+    /// only the local ship's wall bumps are heard (stock MP never simulates other players' collisions on a client).
+    [HarmonyLib.HarmonyPatch(typeof(Overload.PlayerShip), "PlayLevelCollideSound")]
+    static class N27_OnlyMyWallBumps
+    {
+        static bool Prefix(Overload.PlayerShip __instance)
+        {
+            if (!CoopConfig.Active || Overload.GameplayManager.IsMultiplayer) return true;
+            return __instance.isLocalPlayer;
+        }
+    }
+}

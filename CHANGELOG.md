@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.10.9-alpha (2026-12-05) - ten fixes from the 12-02 run, UNTESTED build (all players must run 0.10.9-alpha; protocol 36)
+User report (host + 4 joiner logs, 0.10.8, two players).
+- Fix: escape countdown running out. After the secret level the team came back to level 11 with the reactor countdown still running;
+  it reached 0 and kept going (-53 s on the host). The game only kills each player once when the timer ends, then expects a
+  single-player game over, so in co-op the level never ended and the host was stuck until a rejoining joiner (who got a fresh local
+  countdown) found the exit. Now a run-out escape timer restarts the level for everyone, like a team wipe
+  ("CO-OP: THE ESCAPE TIMER RAN OUT - RESTARTING LEVEL").
+- Fix: upgrades lost after a team wipe. The restart loaded the level with the default loadout (every weapon level back to 1, the
+  spent points back as unspent points). A restart now gives the joiner the loadout it had when that level started.
+- Fix: end-of-level stats. Secrets, cryotubes, power-ups and level time on a joiner's results screens are now the host's (the team's)
+  numbers; before, a joiner showed 0/15, 0/72 and its own join time. Kills and damage stay personal.
+- Fix: reactor wall turrets now damage joiners. Each turret only ever shoots the ship of the PC it runs on, and a joiner's hits were
+  thrown away; they are now sent to the host like robot hits.
+- Fix: the alien energy sockets drained a joiner's energy to 10 ("ENERGY INCREASED TO 10"). olmod's network message for the weak
+  recharge field sets a player's energy to at most 10 every tick, even when it is higher. In co-op that message is skipped and the
+  joiner's own game tops energy up to 10 only when it is below 10 (the normal single-player behaviour).
+- Fix: another player's wall bumps were heard by the host as if they were his own. Only your own ship's bump sound plays now.
+- Fix: the "WAITING FOR THE HOST..." banner flickered. It is now drawn with its own slow, smooth throb (the overlay's changing
+  brightness no longer applies to it).
+- New: leaving between levels. On the results / upgrade / briefing / waiting screens a joiner holds Esc (or menu back) for 2 seconds
+  to leave the session; the banner shows the hint and a countdown.
+- New: teammate death message on everyone's HUD: "CO-OP: <NAME> WAS DESTROYED".
+- Invisible robots: a joiner now checks each robot when the host's updates start arriving. A copy that is switched off, or has every
+  part hidden while not cloaked, is turned on and logged ("is revealed on the host but was switched off here" / "had all ... renderer(s)
+  off"). The robots the joiner was missing in this run were re-sent by 0.10.8's fix; if invisible bots still show, these lines say why.
+- Protocol 36 (new messages: level stats 219, teammate death 220).
+
 ## 0.10.8-alpha (2026-11-08) - secret level fixes + missing robots, UNTESTED build (all players must run 0.10.8-alpha; protocol 35)
 User report (host + joiner logs, a 0.10.3 run): an invisible bot; the host's HUD gone after coming back from the secret level until
 the next level; the red switches in level 2 not destroyed for the joiner after the secret level.

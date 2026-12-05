@@ -676,8 +676,41 @@ namespace OlCoop.Robots
             r.m_cloaked_robot = (s.flags & RState.F_CLOAK) != 0;
             r.m_headlight_on = (s.flags & RState.F_HEADLIGHT) != 0;
             if ((s.flags & RState.F_REVEALED) != 0 && r.m_init_hidden) { r.RevealRobot(); CoopLog.Write("RSYNC", "revealed id=" + s.id); }
+            CheckVisible(r, s);
             p.lastMode = s.mode;
             ApplyAnim(r, s, p);
+        }
+
+        // 0.10.9 (user: "some bots were invisible still on client side"; no log line showed why). The host sends state only for robots
+        // that exist and are revealed there; a joiner copy that is switched off (or has no renderer on) while the host says it is revealed
+        // can only be seen as an invisible attacker. Check each robot once when its first state arrives (and again every 10 s),
+        // switch a wrongly hidden copy on, and log what was found.
+        static readonly System.Collections.Generic.Dictionary<ushort, float> s_vis_checked = new System.Collections.Generic.Dictionary<ushort, float>();
+        static int s_vis_logs;
+        public static void ResetVisibleChecks() { s_vis_checked.Clear(); }
+        static void CheckVisible(Robot r, RState s)
+        {
+            if ((s.flags & RState.F_REVEALED) == 0 || r.m_init_hidden) return;
+            float now = Time.realtimeSinceStartup, at;
+            if (s_vis_checked.TryGetValue(s.id, out at) && now - at < 10f) return;
+            s_vis_checked[s.id] = now;
+            var go = r.gameObject;
+            if (!go.activeSelf)
+            {
+                go.SetActive(true);
+                if (s_vis_logs++ < 30) CoopLog.Write("RSYNC", "joiner: robot id=" + s.id + " " + r.robot_type + " is revealed on the host but was switched off here; switched on");
+                return;
+            }
+            if (r.m_cloaked_robot) return;
+            int on = 0, all = 0;
+            foreach (var rend in go.GetComponentsInChildren<Renderer>(false)) { if (rend is ParticleSystemRenderer) continue; all++; if (rend.enabled) on++; }
+            if (all > 0 && on == 0)
+            {
+                foreach (var rend in go.GetComponentsInChildren<Renderer>(false)) if (!(rend is ParticleSystemRenderer)) rend.enabled = true;
+                if (s_vis_logs++ < 30) CoopLog.Write("RSYNC", "joiner: robot id=" + s.id + " " + r.robot_type + " had all " + all + " renderer(s) off while not cloaked; turned on");
+            }
+            else if (!go.activeInHierarchy && s_vis_logs++ < 30)
+                CoopLog.Write("RSYNC", "joiner: robot id=" + s.id + " " + r.robot_type + " is under a switched-off parent (" + (go.transform.parent != null ? go.transform.parent.name : "?") + ")");
         }
 
         /// 0.6.16: robot animations (claw swings, Shredder charge/blade arms, waking...) are started by the AI, which only runs on the

@@ -1070,9 +1070,57 @@ namespace OlCoop.World
         public static void DrawPanel(UIElement uie)
         {
             if (s_text == null) return;
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.realtimeSinceStartup * 3f);
-            uie.DrawStringSmall(s_text, new Vector2(0f, -200f), 0.75f, StringOffset.CENTER, UIManager.m_col_hi5, pulse, -1f);
+            DrawText(uie, true);
             uie.DrawStringSmall(CoopVersion.Full.ToUpperInvariant() + " - CO-OP", new Vector2(0f, -160f), 0.4f, StringOffset.CENTER, UIManager.m_col_ui2, 1f, -1f);
+        }
+
+        // 0.10.9 (user: "the waiting text flickers - it should be a soft throbbing"). DrawStringSmall multiplies its alpha by the element's
+        // m_alpha, which the overlay system changes from frame to frame (the 2-s reports showed the banner drawn every frame, so the
+        // flicker was the alpha, not missing frames). The text is drawn with its own alpha now: a slow, smooth 0.45-1.0 throb (2.5 s).
+        static float Throb { get { return 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(Time.realtimeSinceStartup * 2.5f)); } }
+        static void DrawText(UIElement uie, bool panel)
+        {
+            float a = Throb;
+            if (uie.m_alpha < s_alpha_min) s_alpha_min = uie.m_alpha;
+            if (uie.m_alpha > s_alpha_max) s_alpha_max = uie.m_alpha;
+            Color c = UIManager.m_col_hi5; c.a = a;
+            UIManager.DrawStringAlignCenter(s_text, new Vector2(0f, -200f + 0.75f), 20f * 0.75f, c, -1f);
+            if (LeaveHintShown)
+            {
+                Color h = UIManager.m_col_ui2; h.a = 0.9f;
+                string t = s_hold_at >= 0f
+                    ? "LEAVING THE SESSION IN " + Mathf.Max(0f, LeaveHold - (Time.realtimeSinceStartup - s_hold_at)).ToString("F1") + " S - LET GO TO STAY"
+                    : "HOLD ESC (OR MENU BACK) FOR " + LeaveHold.ToString("F0") + " SECONDS TO LEAVE THE SESSION";
+                UIManager.DrawStringAlignCenter(t, new Vector2(0f, (panel ? -120f : -165f) + 0.4f), 20f * 0.4f, h, -1f);
+            }
+        }
+
+        // 0.10.9 (user: "as a client between levels I couldn't find a button to leave the game"). Between levels (results, upgrades,
+        // briefing, the waiting screen) a joiner holds Esc / menu back for 2 s to leave - the same as the Esc menu's LEAVE SESSION.
+        const float LeaveHold = 2f;
+        static float s_hold_at = -1f;
+        static float s_alpha_min = 9f, s_alpha_max = -9f;
+        static bool LeaveHintShown
+        {
+            get
+            {
+                if (!CoopConfig.IsJoiner || s_text == null) return false;
+                if (GameplayManager.m_gameplay_state == GameplayState.PLAYING || GameplayManager.m_gameplay_state == GameplayState.EXIT) return false;
+                var ms = MenuManager.m_menu_state;
+                return ms == MenuState.LEVEL_RESULTS || ms == MenuState.UPGRADE_MENU || ms == MenuState.LEVEL_BRIEFING || ms == MenuState.PLAY_GAME || ms == MenuState.SAVE_MENU;
+            }
+        }
+        static void LeaveTick()
+        {
+            if (!LeaveHintShown) { s_hold_at = -1f; return; }
+            bool held = Input.GetKey(KeyCode.Escape);
+            try { held |= Controls.IsPressed(CCInput.MENU_BACK); } catch { }
+            if (!held) { if (s_hold_at >= 0f) CoopLog.Write("UI", "joiner: leave hold released"); s_hold_at = -1f; return; }
+            if (s_hold_at < 0f) { s_hold_at = Time.realtimeSinceStartup; CoopLog.Write("UI", "joiner: holding Esc/back to leave (menu " + MenuManager.m_menu_state + ")"); return; }
+            if (Time.realtimeSinceStartup - s_hold_at < LeaveHold) return;
+            s_hold_at = -1f;
+            CoopLog.Write("UI", "joiner: left the session between levels (held Esc/back " + LeaveHold + " s in " + MenuManager.m_menu_state + ")");
+            OlCoop.SteamNet.SessionEnd.LeaveNow();
         }
         public static void Ensure()
         {
@@ -1083,8 +1131,7 @@ namespace OlCoop.World
         public static void Draw(UIElement uie)
         {
             if (s_text == null) return;
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.realtimeSinceStartup * 3f);
-            uie.DrawStringSmall(s_text, new Vector2(0f, -200f), 0.75f, StringOffset.CENTER, UIManager.m_col_hi5, pulse, -1f);
+            DrawText(uie, false);
             if (!s_logged) { s_logged = true; CoopLog.Write("HUD", "drawing status banner"); }
             s_draws++;
         }
@@ -1092,14 +1139,16 @@ namespace OlCoop.World
         static int s_draws, s_frames, s_reports; static float s_next;
         public static void Tick()
         {
+            try { LeaveTick(); } catch (Exception ex) { CoopLog.Error("leave hold", ex); }
             if (s_text == null) { s_draws = s_frames = 0; return; }
             s_frames++;
             if (Time.realtimeSinceStartup < s_next) return;
             s_next = Time.realtimeSinceStartup + 2f;
             if (s_reports++ < 60)
                 CoopLog.Write("HUD", "status banner: drawn " + s_draws + " of " + s_frames + " frames, fade=" + UIManager.m_overlay_fade.ToString("F2") +
-                    " bgFade=" + UIManager.ui_bg_fade.ToString("F2") + " menu=" + MenuManager.m_menu_state + " gameplay=" + GameplayManager.m_gameplay_state + " elements=" + UIManager.m_num_elements);
-            s_draws = s_frames = 0;
+                    " bgFade=" + UIManager.ui_bg_fade.ToString("F2") + " menu=" + MenuManager.m_menu_state + " gameplay=" + GameplayManager.m_gameplay_state + " elements=" + UIManager.m_num_elements +
+                    (s_alpha_max >= 0f ? " elementAlpha " + s_alpha_min.ToString("F2") + "-" + s_alpha_max.ToString("F2") + " (not used for the text)" : ""));
+            s_draws = s_frames = 0; s_alpha_min = 9f; s_alpha_max = -9f;
         }
     }
 

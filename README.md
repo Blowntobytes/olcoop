@@ -20,12 +20,12 @@ expect rough edges. Download the latest zip from [Releases](https://github.com/B
 
 ## Known issues
 - Pickups don't always show up for everyone(WIP).
-- Secret levels: supported since 0.8.2 (the whole team goes and comes back together) but not tested yet.
+- Secret levels: the whole team goes and comes back together (works since 0.8.2; tested in the 12-02 run). If the reactor countdown is still running when you come back, find the exit before it runs out - since 0.10.9 a run-out countdown restarts the level for everyone.
 - If the main menu shows a red "WARNING: OLMOD IS NOT THE BUNDLED 0.5.14", the game was started through another olmod: use the olcoop shortcut. Upgrading from 0.7.x: old logs stay in `Overload\olcoop_logs`, new ones go to `Overload\olcoop\olcoop_logs`.
 - INVITE THROUGH STEAM opens the Steam friends list on your desktop (the Steam overlay isn't available when the game runs
   through olmod): right-click a friend > Invite to Game. The INVITE button next to each friend on the CO-OP screen works in-game.
 - Every player must run the same olcoop version; the game refuses to connect otherwise.
-- Improper disconnections can cause game freezing. Either 'leave session' or 'stop hosting' for proper disconnect.
+- Improper disconnections can cause game freezing. Either 'leave session' or 'stop hosting' for proper disconnect. Between levels (results, upgrades, waiting screen) a joiner leaves by holding Esc for 2 seconds.
 - Run only one copy of the game per Steam account. A second copy (even one left in the menus) takes part of the network traffic and causes errors and crashes.
 - Challenge co-op: infinite mode = dead players spectate until everyone is dead; countdown = respawn after the cooldown. The "INCOMING SUPER AUTO-OP" warning only shows for the host. Co-op challenge scores are not sent to the Steam leaderboards.
 - Over long-distance connections robots lag behind on joiners' screens (they are shown about 0.1 s behind the host plus the ping).
