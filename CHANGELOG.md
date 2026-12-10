@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.16-alpha (2026-12-09) - HUD surface put back exactly after spectating, UNTESTED build (all players must run 0.10.16-alpha; protocol 36)
+User report (VR host, 0.10.14): the story text in the campaign's final cutscene was upside down / mirrored for the host; vanilla VR and
+flat-screen players see it fine.
+- Found in olcoop's code: when you die and spectate, the mod moves the surface the HUD and menus are drawn on to the spectate
+  camera. On respawn it put that surface under the ship's camera at zero position/rotation instead of back where the game had it,
+  so after a death it stayed in the wrong place for the rest of the session. The host died and spectated 3 times in that last level.
+  Now it goes back exactly where it was (same parent, position, rotation, scale), and both are logged ("HUD surface was under ..." /
+  "HUD surface restored under ..."). Not yet confirmed as the cause of the mirrored text - those lines will show it.
+- Also in this build (0.10.15): the [BOSS] log on joiners for the invisible boss.
+
 ## 0.10.15-alpha (2026-12-09) - invisible alien boss on joiners, UNTESTED build (all players must run 0.10.15-alpha; protocol 36)
 User report (host + joiner logs, 0.10.14, 3 players): the alien boss (sp_alien_15) was invisible for both joiners, only the host saw it.
 - Log: the joiner's copy of the boss (BOSS3, id 0) was switched off when it died ("visible=False"); its spawned copies were fine.

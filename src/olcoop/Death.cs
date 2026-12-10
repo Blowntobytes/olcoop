@@ -625,6 +625,7 @@ namespace OlCoop.Death
         // puts it back there); the death sequence also destroys the HUD element. Carry the mesh with the spectate camera and make sure
         // the HUD exists, so the spectator sees the normal HUD (drawn with the followed ship's values, see HUD9).
         static Transform s_ui_parent;
+        static Vector3 s_ui_pos, s_ui_scale = Vector3.one; static Quaternion s_ui_rot = Quaternion.identity; static bool s_ui_saved;
         static void MoveHud(PlayerShip owner, bool toRig)
         {
             try
@@ -634,14 +635,26 @@ namespace OlCoop.Death
                 if (toRig)
                 {
                     s_ui_parent = ui.parent;
+                    s_ui_pos = ui.localPosition; s_ui_rot = ui.localRotation; s_ui_scale = ui.localScale; s_ui_saved = true;
+                    CoopLog.Write("SPECT", "HUD surface was under '" + (ui.parent != null ? ui.parent.name : "null") + "' at " + s_ui_pos.ToString("F2") +
+                        " rot " + s_ui_rot.eulerAngles.ToString("F0") + " scale " + s_ui_scale.ToString("F2") + (GameplayManager.VRActive ? " (VR)" : ""));
                     ui.parent = s_rig.transform; ui.localPosition = Vector3.zero; ui.localRotation = Quaternion.identity;
                     if (!UIManager.TypeExists(UIElementType.HUD)) UIManager.CreateUIElement(UIManager.SCREEN_CENTER, 7000, UIElementType.HUD);
                     CoopLog.Write("SPECT", "HUD moved to the spectate camera");
                 }
                 else
                 {
-                    ui.parent = owner.c_cam_controller != null ? owner.c_cam_controller : s_ui_parent;
-                    ui.localPosition = Vector3.zero; ui.localRotation = Quaternion.identity;
+                    // 0.10.16 (user, VR host: the final cutscene's story text was upside down / mirrored after the host had died and
+                    // spectated 3 times in that level). Stop put the HUD/menu surface under the ship's camera controller at zero
+                    // position/rotation instead of back where the game had it, so in VR it stayed misplaced for the rest of the session.
+                    // Put it back exactly: same parent, position, rotation and scale.
+                    var parent = s_ui_parent != null ? s_ui_parent : (owner.c_cam_controller != null ? owner.c_cam_controller : null);
+                    ui.parent = parent;
+                    if (s_ui_saved) { ui.localPosition = s_ui_pos; ui.localRotation = s_ui_rot; ui.localScale = s_ui_scale; }
+                    else { ui.localPosition = Vector3.zero; ui.localRotation = Quaternion.identity; }
+                    CoopLog.Write("SPECT", "HUD surface restored under '" + (ui.parent != null ? ui.parent.name : "null") + "' at " + ui.localPosition.ToString("F2") +
+                        " rot " + ui.localRotation.eulerAngles.ToString("F0") + " scale " + ui.localScale.ToString("F2") + (s_ui_saved ? "" : " (no saved placement)"));
+                    s_ui_saved = false;
                 }
             }
             catch (Exception ex) { CoopLog.Error("MoveHud", ex); }

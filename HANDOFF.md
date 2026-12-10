@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.15 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 345 patches, 0 problems, 0.10.15;
+  `VERSION` ("0.10.16 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 345 patches, 0 problems, 0.10.16;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1291,3 +1291,12 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 - Host "mirrored text in the ending" (VR host): nothing of olcoop draws during the final LEVEL_RESULTS (FinalCinematic hides the
   banner); asked user for a screenshot / which text.
 - Seen, not changed: joiner conn 21 re-sent its hello every 10 s while waiting on the results screen ("was in this run; rejoining").
+
+## 0.10.16-alpha status (2026-12-09) - build-standalone, UNTESTED. Protocol 36.
+- User (12-09): the boss was invisible for BOTH joiners, they took its damage but could not damage it (joiner hits are judged on the
+  joiner's own copy: a switched-off copy has no collider). 0.10.15 culling theory is UNPROVEN - user rejected it; wait for [BOSS] lines.
+  Facts: host death id=0 BOSS3; joiner rx entries=0 until the fight (no robot updates at all before 23:03:50), then ~75/5 s.
+- User: the mirrored final-cutscene text is the MOD's fault (vanilla VR + flat players fine). The text is not in Assembly-CSharp (scene).
+  Host (VR) died/spectated 3x in sp_alien_16 (camera taken from VR_death_cam_parent). Spectate.MoveHud(false) re-parented
+  c_viewer.c_ui_mesh_transform under c_cam_controller at identity instead of its original parent/local transform. 0.10.16 saves and
+  restores parent + localPosition/Rotation/Scale and logs both. Whether the cutscene text is drawn on that surface is NOT proven.

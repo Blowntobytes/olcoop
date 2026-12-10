@@ -111,3 +111,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.13-alpha | 36 | 12-05 | untested | - | - | VR keyboard: stick/D-pad captured, opaque framed panel, BACKSPACE key; tag v0.10.13-alpha, build-standalone, dist/olcoop-0.10.13-alpha.zip |
 | 0.10.14-alpha | 36 | 12-05 | untested | - | - | VR keyboard full dialog (menu hidden, field preview, framed keys); tag v0.10.14-alpha, build-standalone, dist/olcoop-0.10.14-alpha.zip |
 | 0.10.15-alpha | 36 | 12-09 | untested | - | - | boss culling on joiners fixed + [BOSS] log; tag v0.10.15-alpha, build-standalone, dist/olcoop-0.10.15-alpha.zip |
+| 0.10.16-alpha | 36 | 12-09 | untested | - | - | spectate restores the HUD surface exactly (VR mirrored ending text); tag v0.10.16-alpha, build-standalone, dist/olcoop-0.10.16-alpha.zip |
