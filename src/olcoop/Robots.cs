@@ -677,6 +677,13 @@ namespace OlCoop.Robots
             r.m_headlight_on = (s.flags & RState.F_HEADLIGHT) != 0;
             if ((s.flags & RState.F_REVEALED) != 0 && r.m_init_hidden) { r.RevealRobot(); CoopLog.Write("RSYNC", "revealed id=" + s.id); }
             CheckVisible(r, s);
+            // 0.10.15 (user, 12-09: the alien boss was invisible for both joiners, only the host saw it; the joiner's copy of BOSS3 died
+            // with visible=False). RobotManager.ActivateRobot switches off any robot outside the joiner's "relevant" segments, and
+            // RobotInRelevantSegment trusts m_current_segment while m_believed_valid_current_segment is set - a puppet moved by the
+            // host's updates never updates its segment (the AI that does it only runs on the host), so a boss that moves around its
+            // arena was culled by a stale segment. Make the game look its segment up from the current position.
+            r.m_believed_valid_current_segment = false;
+            BossWatch.Rx(s.id);
             p.lastMode = s.mode;
             ApplyAnim(r, s, p);
         }
@@ -1371,5 +1378,71 @@ namespace OlCoop.Robots
             }
             catch (Exception ex) { CoopLog.Error("P14", ex); }
         }
+    }
+}
+
+namespace OlCoop.Robots
+{
+    /// 0.10.15: a boss puppet on a joiner is never switched off by the game's relevance culling (it is the one robot that must be seen),
+    /// and every 5 s the joiner logs each boss's visibility state, so an invisible boss shows up in the log with its cause.
+    public static class BossWatch
+    {
+        static readonly Dictionary<ushort, float> s_rx = new Dictionary<ushort, float>();
+        static float s_next; static int s_lines, s_forced;
+        public static void Rx(ushort id) { s_rx[id] = Time.realtimeSinceStartup; }
+        public static void Reset() { s_rx.Clear(); s_lines = 0; }
+
+        public static bool KeepOn(Robot r)
+        {
+            if (r == null || !r.m_is_boss || r.m_init_hidden || !r.alive || r.m_dying) return false;
+            ushort id;
+            if (!CoopRobots.TryId(r, out id)) return false;
+            if (!r.gameObject.activeSelf)
+            {
+                r.gameObject.SetActive(true);
+                if (s_forced++ < 20) CoopLog.Write("BOSS", "joiner: boss id=" + id + " " + r.robot_type + " was being switched off by the game's distance culling; kept on");
+            }
+            return true;
+        }
+
+        public static void Tick()
+        {
+            if (!CoopRobots.IsJoiner || Time.realtimeSinceStartup < s_next || s_lines >= 300) return;
+            s_next = Time.realtimeSinceStartup + 5f;
+            foreach (var kv in CoopRobots.ById)
+            {
+                var r = kv.Value;
+                if (r == null || !r.m_is_boss || !r.alive) continue;
+                int on = 0, all = 0;
+                foreach (var rend in r.gameObject.GetComponentsInChildren<Renderer>(true)) { if (rend is ParticleSystemRenderer) continue; all++; if (rend.enabled && rend.gameObject.activeInHierarchy) on++; }
+                float rx; string age = s_rx.TryGetValue(kv.Key, out rx) ? (Time.realtimeSinceStartup - rx).ToString("F1") + " s ago" : "never";
+                CoopLog.Write("BOSS", "joiner: id=" + kv.Key + " " + r.robot_type + " active=" + r.gameObject.activeSelf + "/" + r.gameObject.activeInHierarchy +
+                    " hidden=" + r.m_init_hidden + " renderers " + on + "/" + all + " cloak=" + r.m_cloaked_robot + " mode=" + r.AI_mode +
+                    " hostUpdate=" + age + " pos=" + r.c_transform.position.ToString("F0") + " seg=" + r.m_current_segment + (r.m_believed_valid_current_segment ? " (trusted)" : ""));
+                s_lines++;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RobotManager), "ActivateRobot")]
+    static class BW1_BossNotCulled
+    {
+        static bool Prefix(Robot cur_robot)
+        {
+            if (!CoopRobots.IsJoiner) return true;
+            try { return !BossWatch.KeepOn(cur_robot); } catch (Exception ex) { CoopLog.Error("BW1", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch(typeof(GameManager), "Update")]
+    static class BW2_Tick
+    {
+        static void Postfix() { try { BossWatch.Tick(); } catch (Exception ex) { CoopLog.Error("BW2", ex); } }
+    }
+
+    [HarmonyPatch(typeof(GameplayManager), "LoadLevel")]
+    static class BW3_Reset
+    {
+        static void Prefix() { BossWatch.Reset(); }
     }
 }

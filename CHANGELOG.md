@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.15-alpha (2026-12-09) - invisible alien boss on joiners, UNTESTED build (all players must run 0.10.15-alpha; protocol 36)
+User report (host + joiner logs, 0.10.14, 3 players): the alien boss (sp_alien_15) was invisible for both joiners, only the host saw it.
+- Log: the joiner's copy of the boss (BOSS3, id 0) was switched off when it died ("visible=False"); its spawned copies were fine.
+- Cause (game code): to save work the game switches off every robot outside the area around your own ship
+  (RobotManager.ActivateRobot). It decides where a robot is from a segment number the robot's own AI keeps up to date - but on a
+  joiner robots are moved by the host's updates and their AI doesn't run, so that number stayed where the boss started and the game
+  thought the boss was far away while it fought in the arena.
+- Fix: on joiners the game now looks a robot's location up from where it actually is, and a boss is never switched off by that
+  culling. A "[BOSS]" log line every 5 s on joiners shows each boss's visibility, so if it happens again the log says why.
+
+## 0.10.14-alpha (2026-12-05) - VR keyboard as a full dialog, UNTESTED build (all players must run 0.10.14-alpha; protocol 36)
+User screenshots of 0.10.13 (JOIN BY IP and new pilot screens): menu text showed through the keyboard and the black panel covered only
+the middle of it.
+- Why: the game draws all menu text in a layer above its panels, so no background can hide another menu's text; and 0.10.13 gave
+  the panel half its size.
+- Now the keyboard is a full dialog: while it is open nothing else on the menu is drawn. The keyboard shows the field's name (NEW
+  PILOT NAME, HOST IP, JOIN WITH PIN...) and the text you are typing at the top, every key has its own frame (the selected one lit),
+  and one black framed panel covers the whole keyboard. DONE (or Enter) finishes the field and brings the menu back; B / back still
+  leaves the screen.
+
 ## 0.10.13-alpha (2026-12-05) - VR keyboard fixes, UNTESTED build (all players must run 0.10.13-alpha; protocol 36)
 User test of 0.10.12 (new pilot screen):
 - Fix: the left stick and the D-pad still moved the menu behind the keyboard. Menus move with two other input checks

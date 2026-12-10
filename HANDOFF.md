@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.13 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 339 patches, 0 problems, 0.10.13;
+  `VERSION` ("0.10.15 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 345 patches, 0 problems, 0.10.15;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1267,3 +1267,27 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
   Controls.JustPressedMenuDirection() / MenuDirection(), which read m_input_count[45..48] directly. VK6/VK7 block them while open
   (PushedSelect = JustPressed(MENU_SELECT 49) / MENU_BACK 50, already handled). Panel: DrawFrameFullCenter(centre,5,5,350,165,black a=1,
   tex 12) x3 + DrawFrameEmptyCenter(centre,14,14,350,165,m_col_ub2,8) (stock dialog calls use these textures). Key label BACKSPACE.
+
+## 0.10.14-alpha status (2026-12-05) - build-standalone, UNTESTED. Protocol 36. (Section written 12-09: the 0.10.14 release step skipped
+## the docs - `grep -ci warning` printing 0 exits 1, which stopped the && chain. Don't chain doc steps after grep -c.)
+- User screenshots 0.10.13: other menus' text over the keyboard; fill covered ~360x190 (DrawFrameFullCenter middle_w/h = FULL size).
+  Elements draw in ascending m_sort order but text renders in its own layer above quads -> panels can't hide text. VK8: UIElement.Draw
+  prefix (Priority.First) skips every element except the keyboard while open. Previews via VrKeyboard.SetPreview: VK9 PilotNewUpdate
+  postfix (MenuManager.m_new_pilot_name), VK10 ProcessInputField postfix (ref s, title, hide), IpLink.ProcessInput (HOST IP),
+  CoopScreen.ReadPinKeys (JOIN WITH PIN). Dialog: panel 760x470 at (0,40), title y -165, preview box y -112, keys from y -20 (64x52).
+- Open (user 12-05): underscore key does nothing - pilot names accept only characters the menu font has (IsPrintableChar), IP/PIN
+  fields reject '_'. Asked user: remove it or replace it. No answer yet.
+
+## 0.10.15-alpha status (2026-12-09) - build-standalone, UNTESTED. Protocol 36.
+- Logs (0.10.14, VR host BlownToBits + joiners JosheM, void-citizen): host olcoop-20261209-192417, joiner -222437 (clock +3 h).
+- Container was reset 12-09: Managed DLLs + GameMod.dll restaged from C:\Program Files (x86)\Steam\steamapps\common\Overload,
+  vp.exe rebuilt with `mcs -out:/tmp/claude-0/vp.exe tools/VerifyPatches.cs`, IL dump via ikdasm (no ILSpy available).
+  dist/ and publish/ are not in git: recreate publish/ (mkdir) before `git bundle create publish/olcoop-latest.bundle --all`.
+- Boss: sp_alien_15 BOSS3 id 0. Joiner: "apply death id=0 type=BOSS3 visible=False"; no "revealed id=0" and no CheckVisible lines
+  for it; spawned BOSS3B copies visible=True. Host: LockdownBossBegin -> RevealRobot. RobotManager.ActivateRobot culls (SetActive false)
+  robots not in RobotInRelevantSegment, which uses m_current_segment while m_believed_valid_current_segment (puppets never update it).
+  Fix: ApplyFields sets m_believed_valid_current_segment=false; BW1 prefix on ActivateRobot keeps m_is_boss puppets active; BossWatch
+  logs [BOSS] every 5 s. Best fit to code + log, NOT proven (why CheckVisible never logged id 0 is unexplained) - confirm with [BOSS].
+- Host "mirrored text in the ending" (VR host): nothing of olcoop draws during the final LEVEL_RESULTS (FinalCinematic hides the
+  banner); asked user for a screenshot / which text.
+- Seen, not changed: joiner conn 21 re-sent its hello every 10 s while waiting on the results screen ("was in this run; rejoining").
