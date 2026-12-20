@@ -15,6 +15,15 @@ namespace OlCoop.World
         class St { public Vector3 last; public int frames, moved, still, maxStill; public float maxJump; public bool has; }
         static readonly Dictionary<uint, St> s = new Dictionary<uint, St>();
         static float s_next;
+        // 0.10.20: snapshot arrival timing (joiner) and this machine's physics tick rate (all).
+        static int s_snaps, s_ticks; static float s_last_snap = -1f, s_gap_min = 999f, s_gap_max;
+        public static void OnSnapshot()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (s_last_snap > 0f) { float g = now - s_last_snap; if (g < s_gap_min) s_gap_min = g; if (g > s_gap_max) s_gap_max = g; }
+            s_last_snap = now; s_snaps++;
+        }
+        public static void OnTick() { s_ticks++; }
 
         public static void Tick()
         {
@@ -36,6 +45,10 @@ namespace OlCoop.World
             }
             if (Time.realtimeSinceStartup < s_next) return;
             s_next = Time.realtimeSinceStartup + 5f;
+            CoopLog.Write("SMOOTH", "this PC: physics ticks=" + s_ticks + " (" + (s_ticks / 5f).ToString("F0") + "/s, fixedDeltaTime=" + (Time.fixedDeltaTime * 1000f).ToString("F2") +
+                " ms, VR=" + GameplayManager.VRActive + ")" + (CoopConfig.IsJoiner ? " ship snapshots from host=" + s_snaps + " (" + (s_snaps / 5f).ToString("F0") + "/s) gap min/max=" +
+                (s_snaps > 1 ? (s_gap_min * 1000f).ToString("F0") + "/" + (s_gap_max * 1000f).ToString("F0") + " ms" : "-") : ""));
+            s_ticks = 0; s_snaps = 0; s_gap_min = 999f; s_gap_max = 0f;
             foreach (var kv in s)
             {
                 var t = kv.Value;
@@ -46,6 +59,21 @@ namespace OlCoop.World
             }
         }
     }
+
+    [HarmonyPatch(typeof(Client), "OnPlayerSnapshotToClient")]
+    static class SD2_StockSnap { static void Postfix() { try { ShipDiag.OnSnapshot(); } catch { } } }
+
+    [HarmonyPatch]
+    static class SD3_OlmodSnap
+    {
+        public const string OlmodTarget = "GameMod.MPNoPositionCompression_RegisterHandlers:OnNewPlayerSnapshotToClient";
+        static bool Prepare() { return TargetMethod() != null; }
+        static System.Reflection.MethodBase TargetMethod() { var t = AccessTools.TypeByName("GameMod.MPNoPositionCompression_RegisterHandlers"); return t == null ? null : AccessTools.Method(t, "OnNewPlayerSnapshotToClient"); }
+        static void Postfix() { try { ShipDiag.OnSnapshot(); } catch { } }
+    }
+
+    [HarmonyPatch(typeof(PlayerShip), "FixedUpdateAll")]
+    static class SD4_Tick { static void Postfix() { ShipDiag.OnTick(); } }
 
     [HarmonyPatch(typeof(GameManager), "LateUpdate")]
     static class SD1_Tick

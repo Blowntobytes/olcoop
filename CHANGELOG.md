@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.20-alpha (2026-12-20) - network timing diagnostics for jittery remote ships, UNTESTED build (all players must run 0.10.20-alpha; protocol 37)
+User report (0.10.19 test): on the host, the joiner's ship looked smooth; on the joiner, the host's ship was jittery when strafing.
+- The 0.10.19 [SMOOTH] lines agree. Host's view of the joiner: biggest single-frame jump 0.03-0.20 while flying, moving on almost
+  every frame. Joiner's view of the host: biggest jumps 0.32-0.51 (2-3x larger) with some frames standing still - uneven motion on
+  the host -> joiner path only. The cause is NOT known yet.
+- New: every 5 s each PC logs its own physics ticks per second, fixedDeltaTime and VR on/off; the joiner also logs how many ship
+  updates (snapshots) arrived from the host and the shortest/longest gap between them. That shows whether the host sends too few or
+  uneven updates, or whether they arrive evenly and the joiner's smoothing is at fault.
+
 ## 0.10.19-alpha (2026-12-20) - held ship pinned in place; remote-ship smoothness diagnostics, UNTESTED build (all players must run 0.10.19-alpha; protocol 37)
 User report (0.10.18 test): the load wait worked; other players' ships skip a lot, even on LAN.
 - Load wait: the host log showed the held ship still drifting at 0.33 units/s (about 2-3 units over the wait). The ship's position is

@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.19 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 355 patches, 0 problems, 0.10.19;
+  `VERSION` ("0.10.20 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 358 patches, 0 problems, 0.10.20;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1340,3 +1340,14 @@ User report (0.10.18 test): the load wait worked; other players' ships skip a lo
   arrives (each level start, no visible effect so far); on the joiner, 3 NullReferenceExceptions in Robot.AimInstantTarget when the
   host's challenge robots arrived before the joiner had loaded the level (all 3 robots were re-sent and appeared after loading).
 - Code: LoadWait.HoldShip pins rigidbody.position; ShipDiag.cs (SD1 GameManager.LateUpdate).
+
+## 0.10.20-alpha status (2026-12-20) - build-standalone, UNTESTED. Protocol 37.
+User report (0.10.19 test): on the host, the joiner's ship looked smooth; on the joiner, the host's ship was jittery when strafing.
+- The 0.10.19 [SMOOTH] lines agree. Host's view of the joiner: biggest single-frame jump 0.03-0.20 while flying, moving on almost
+  every frame. Joiner's view of the host: biggest jumps 0.32-0.51 (2-3x larger) with some frames standing still - uneven motion on
+  the host -> joiner path only. The cause is NOT known yet.
+- New: every 5 s each PC logs its own physics ticks per second, fixedDeltaTime and VR on/off; the joiner also logs how many ship
+  updates (snapshots) arrived from the host and the shortest/longest gap between them. That shows whether the host sends too few or
+  uneven updates, or whether they arrive evenly and the joiner's smoothing is at fault.
+- Code facts (IL): ship snapshots are sent once per host physics tick (PlayerShip.FixedUpdateAll -> Server.SendSnapshotsToPlayers, replaced by olmod MPNoPositionCompression prefix); joiner input once per joiner tick. GameManager.Update sets 60 Hz fixed only when IsMultiplayer; co-op is isMP=False so flat = adaptive 40-120 Hz, VR = 90 Hz. Proposed (not done, needs user OK): force 60 Hz in co-op.
+- Code: ShipDiag.cs SD2 (Client.OnPlayerSnapshotToClient), SD3 (olmod OnNewPlayerSnapshotToClient), SD4 (PlayerShip.FixedUpdateAll).
