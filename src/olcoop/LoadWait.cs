@@ -1,64 +1,131 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using Overload;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.Networking.NetworkSystem;
 
 namespace OlCoop.World
 {
-    /// 0.10.17 (user: "I loaded in as host much faster ... started getting attacked before the other player loaded in. Pause the game
-    /// until all players have fully loaded in with a banner ... Ship can still rotate in place but cannot move").
-    /// Host only: while any connected joiner has no ship in the level yet (its AddPlayer hasn't arrived), the host's ship can't move
-    /// (velocity zeroed every physics tick; rotation is untouched) and robot AI is off (joiners' robots are puppets of the host's, so
-    /// they freeze too). Released when every joiner has a ship, when they disconnect, or after 120 s as a safety net.
+    /// 0.10.17 (user: "pause the game until all players have fully loaded in with a banner ... Ship can still rotate in place but
+    /// cannot move"). 0.10.18 (user, 0.10.17 test: "All players should be held in place, not just the host. ... I could still see the
+    /// host ship flying around"): the host log showed 0.10.17 released the hold when the joiner's ship was created (AddPlayer), but the
+    /// joiner then still spends ~3 s on its loading screen (GI convergence) before it is actually playing. Now:
+    ///  - every joiner tells the host (msg 221) when its own level has reached PLAYING;
+    ///  - the host holds until every connected joiner has said so (or 120 s), and tells all joiners (msg 222: 1 hold, 0 release);
+    ///  - every held machine zeroes its own ship's velocity each physics tick (rotation untouched) and shows the banner;
+    ///  - robots: AI off on the host (joiners' robots are the host's puppets).
     public static class LoadWait
     {
+        public const short MsgReady = 221; // J->H IntegerMessage: my level is playing
+        public const short MsgHold = 222;  // H->J IntegerMessage: 1 = hold (players still loading), 0 = release
         public const float MaxWait = 120f;
-        static bool s_active, s_ai_was;
-        static float s_start = -1f;
+        public const string Text = "WAITING FOR OTHER PLAYERS TO LOAD";
+
+        static bool s_active, s_ai_was, s_level_started, s_sent_ready;
+        static float s_start = -1f, s_speed_log;
+        static readonly HashSet<int> s_ready = new HashSet<int>();
         public static bool Holding { get { return s_active; } }
 
-        static int Pending()
-        {
-            int n = 0;
-            foreach (var c in NetworkServer.connections)
-            {
-                if (c == null || c.connectionId == 0) continue;
-                bool has = false;
-                if (c.playerControllers != null) foreach (var pc in c.playerControllers) if (pc != null && pc.gameObject != null) has = true;
-                if (!has) n++;
-            }
-            return n;
-        }
+        static bool IsHost { get { CoopConfig.EnsureInit(); return CoopConfig.IsHost; } }
+        static bool IsJoiner { get { CoopConfig.EnsureInit(); return CoopConfig.IsJoiner; } }
 
-        public static void OnLevelStart() { s_start = Time.realtimeSinceStartup; }
-        public static void Reset() { if (s_active) Release("level ended"); s_start = -1f; }
+        static List<NetworkConnection> Joiners()
+        {
+            var l = new List<NetworkConnection>();
+            foreach (var c in NetworkServer.connections)
+                if (c != null && c.connectionId != 0 && c.isConnected && OlCoop.Session.CoopHost.Verified.Contains(c.connectionId)) l.Add(c);
+            return l;
+        }
+        static int Pending() { int n = 0; foreach (var c in Joiners()) if (!s_ready.Contains(c.connectionId)) n++; return n; }
+
+        public static void OnLevelStart() { s_level_started = true; s_sent_ready = false; s_start = Time.realtimeSinceStartup; s_ready.Clear(); }
+        public static void Reset()
+        {
+            if (s_active) Release("level ended", false);
+            s_level_started = false; s_sent_ready = false; s_start = -1f; s_ready.Clear();
+        }
 
         public static void Tick()
         {
-            if (!OlCoop.Session.CoopHost.Enabled || s_start < 0f || GameplayManager.m_gameplay_state != GameplayState.PLAYING) return;
-            int pending = Pending();
-            if (!s_active)
+            if (GameplayManager.m_gameplay_state != GameplayState.PLAYING || !s_level_started) return;
+            if (IsJoiner)
             {
-                if (pending > 0 && Time.realtimeSinceStartup - s_start < 5f)
+                if (!s_sent_ready && Client.GetClient() != null && Client.GetClient().isConnected)
                 {
-                    s_active = true; s_ai_was = RobotManager.m_AI_enabled; RobotManager.m_AI_enabled = false;
-                    CoopStatus.Set(6, "WAITING FOR OTHER PLAYERS TO LOAD");
-                    CoopLog.Write("FLOW", "host: " + pending + " joiner(s) still loading; ship held (rotate only) and robots paused");
+                    s_sent_ready = true;
+                    Client.GetClient().Send(MsgReady, new IntegerMessage(1));
+                    CoopLog.Write("FLOW", "joiner: our level is playing; told the host");
                 }
-                if (pending == 0 || Time.realtimeSinceStartup - s_start >= 5f) s_start = s_active ? s_start : -1f;
+                LogSpeed();
                 return;
             }
-            if (pending == 0) Release("all players loaded");
-            else if (Time.realtimeSinceStartup - s_start > MaxWait) Release("gave up after " + MaxWait + " s (" + pending + " still loading)");
+            if (!IsHost) return;
+            if (s_start >= 0f && !s_active)
+            {
+                int pending = Pending();
+                if (pending > 0)
+                {
+                    s_active = true; s_ai_was = RobotManager.m_AI_enabled; RobotManager.m_AI_enabled = false;
+                    CoopStatus.Set(6, Text);
+                    Broadcast(1);
+                    CoopLog.Write("FLOW", "host: " + pending + " joiner(s) still loading; all ships held (rotate only) and robots paused");
+                }
+                s_start = s_active ? s_start : -1f;
+                return;
+            }
+            if (!s_active) return;
+            LogSpeed();
+            int p = Pending();
+            if (p == 0) Release("all players loaded", true);
+            else if (Time.realtimeSinceStartup - s_start > MaxWait) Release("gave up after " + MaxWait + " s (" + p + " still loading)", true);
         }
 
-        static void Release(string why)
+        static void Broadcast(int v)
+        {
+            foreach (var c in Joiners()) c.Send(MsgHold, new IntegerMessage(v));
+        }
+
+        static void Release(string why, bool tell)
         {
             s_active = false; s_start = -1f;
-            RobotManager.m_AI_enabled = s_ai_was;
+            if (IsHost) { RobotManager.m_AI_enabled = s_ai_was; if (tell) Broadcast(0); }
             if (CoopStatus.Code == 6) CoopStatus.Clear();
-            CoopLog.Write("FLOW", "host: load wait over - " + why + "; ship and robots released");
+            CoopLog.Write("FLOW", (IsHost ? "host" : "joiner") + ": load wait over - " + why + "; ships" + (IsHost ? " and robots" : "") + " released");
+        }
+
+        // Host: a joiner's level is playing.
+        public static void OnReady(NetworkMessage msg)
+        {
+            try
+            {
+                int id = msg.conn.connectionId;
+                s_ready.Add(id);
+                CoopLog.Write("FLOW", "host: conn " + id + " has loaded and is playing" + (s_active ? " (" + Pending() + " still loading)" : ""));
+                if (s_active && Pending() > 0) msg.conn.Send(MsgHold, new IntegerMessage(1));
+            }
+            catch (Exception ex) { CoopLog.Error("LW5", ex); }
+        }
+
+        // Joiner: hold on/off from the host.
+        public static void OnHold(NetworkMessage msg)
+        {
+            try
+            {
+                int v = msg.ReadMessage<IntegerMessage>().value;
+                if (v == 1 && !s_active) { s_active = true; CoopStatus.Set(6, Text); CoopLog.Write("FLOW", "joiner: host says players are still loading; ship held (rotate only)"); }
+                else if (v == 0 && s_active) Release("host says all players loaded", false);
+            }
+            catch (Exception ex) { CoopLog.Error("LW6", ex); }
+        }
+
+        static void LogSpeed()
+        {
+            if (!s_active || GameManager.m_player_ship == null || GameManager.m_player_ship.c_rigidbody == null) return;
+            if (Time.realtimeSinceStartup - s_speed_log < 1f) return;
+            s_speed_log = Time.realtimeSinceStartup;
+            CoopLog.Write("FLOW", "load wait: our ship held, speed " + GameManager.m_player_ship.c_rigidbody.velocity.magnitude.ToString("F2") + " pos " + GameManager.m_player_ship.c_transform.position);
         }
 
         public static void HoldShip(PlayerShip ps)
@@ -91,5 +158,17 @@ namespace OlCoop.World
     static class LW4_Done
     {
         static void Prefix() { try { LoadWait.Reset(); } catch (Exception ex) { CoopLog.Error("LW4", ex); } }
+    }
+
+    [HarmonyPatch(typeof(Server), "RegisterHandlers")]
+    static class LW7_ServerHandlers
+    {
+        static void Postfix() { CoopConfig.EnsureInit(); if (CoopConfig.IsHost) NetworkServer.RegisterHandler(LoadWait.MsgReady, LoadWait.OnReady); }
+    }
+
+    [HarmonyPatch(typeof(Client), "RegisterHandlers")]
+    static class LW8_ClientHandlers
+    {
+        static void Postfix() { CoopConfig.EnsureInit(); if (CoopConfig.IsJoiner && Client.GetClient() != null) Client.GetClient().RegisterHandler(LoadWait.MsgHold, LoadWait.OnHold); }
     }
 }

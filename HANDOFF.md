@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.17 alpha"). Protocol = 36 (in build.sh). Message ids used so far: 160-220 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 352 patches, 0 problems, 0.10.17;
+  `VERSION` ("0.10.18 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 354 patches, 0 problems, 0.10.18;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1314,3 +1314,17 @@ the host also loaded in much faster and was attacked before the other player had
   Limitation: only the host is held. With 3-4 players, a joiner who loads before another joiner can move (robots are still paused).
 - Code: LoadWait.cs (LW1 FixedUpdateProcessControls pre/postfix zeroes the local ship velocity; LW2 StartLevel; LW3 GameplayManager.Update tick; LW4 DoneLevel), status code 6. LevelFlow.cs: CoopStatus.FinalDone set by F31 (DoneLevel Escaped on IsLastLevel), cleared by F32/F33.
 - Open: invisible boss [BOSS] test, mirrored ending text test, VR keyboard underscore key decision, host KeyNotFoundException in olmod MPTweaksOnLoadoutDataMessage.ClientModifiersValid (seen at 08:09:35, not investigated).
+
+## 0.10.18-alpha status (2026-12-20) - build-standalone, UNTESTED. Protocol 37.
+User report (0.10.17 test): all players should be held, not just the host; and the host's ship was still seen flying around while
+the other player was loading.
+- Found in the 0.10.17 logs: the host's hold did start ("1 joiner(s) still loading; ship held") but ended about 3 s later, when the
+  joiner's ship was created on the host ("AddPlayer request from conn 20" -> "load wait over"). The joiner's log shows it was still on
+  its loading screen after that (ship created 08:42:27.6, playing at 08:42:30.6 - the game waits ~3 s for lighting). So the hold ended
+  too early. Whether the ship was really stopped during those 3 s isn't shown by the logs; this build logs the held ship's speed.
+- Now each joiner tells the host when its level is actually playing (new message 221). The host holds until every connected joiner
+  has said so (or 120 s), and tells the joiners to hold / release (new message 222). Every player's ship is held (can rotate, can't
+  move), everyone sees "WAITING FOR OTHER PLAYERS TO LOAD", robots stay paused on the host. Protocol is now 37.
+- New log lines: "joiner: our level is playing; told the host", "host: conn N has loaded and is playing", "load wait: our ship held,
+  speed X pos (...)" once a second while held, "load wait over".
+- Code: LoadWait.cs rewritten (MsgReady 221 J->H, MsgHold 222 H->J, LW7/LW8 handler registration). 0.10.17 banner-on-last-level fix: user did not report on it yet.

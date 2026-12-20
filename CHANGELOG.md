@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.18-alpha (2026-12-20) - load wait holds every player and lasts until everyone is actually playing, UNTESTED build (all players must run 0.10.18-alpha; protocol 37)
+User report (0.10.17 test): all players should be held, not just the host; and the host's ship was still seen flying around while
+the other player was loading.
+- Found in the 0.10.17 logs: the host's hold did start ("1 joiner(s) still loading; ship held") but ended about 3 s later, when the
+  joiner's ship was created on the host ("AddPlayer request from conn 20" -> "load wait over"). The joiner's log shows it was still on
+  its loading screen after that (ship created 08:42:27.6, playing at 08:42:30.6 - the game waits ~3 s for lighting). So the hold ended
+  too early. Whether the ship was really stopped during those 3 s isn't shown by the logs; this build logs the held ship's speed.
+- Now each joiner tells the host when its level is actually playing (new message 221). The host holds until every connected joiner
+  has said so (or 120 s), and tells the joiners to hold / release (new message 222). Every player's ship is held (can rotate, can't
+  move), everyone sees "WAITING FOR OTHER PLAYERS TO LOAD", robots stay paused on the host. Protocol is now 37.
+- New log lines: "joiner: our level is playing; told the host", "host: conn N has loaded and is playing", "load wait: our ship held,
+  speed X pos (...)" once a second while held, "load wait over".
+
 ## 0.10.17-alpha (2026-12-20) - waiting banner on the last level's upgrade screen, wait for all players to load, UNTESTED build (all players must run 0.10.17-alpha; protocol 36)
 User report (host, 0.10.16): starting a new campaign at level 16, after the upgrades there was no continue and no "waiting" banner;
 the host also loaded in much faster and was attacked before the other player had loaded.
