@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.18 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 354 patches, 0 problems, 0.10.18;
+  `VERSION` ("0.10.19 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 355 patches, 0 problems, 0.10.19;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1328,3 +1328,15 @@ the other player was loading.
 - New log lines: "joiner: our level is playing; told the host", "host: conn N has loaded and is playing", "load wait: our ship held,
   speed X pos (...)" once a second while held, "load wait over".
 - Code: LoadWait.cs rewritten (MsgReady 221 J->H, MsgHold 222 H->J, LW7/LW8 handler registration). 0.10.17 banner-on-last-level fix: user did not report on it yet.
+
+## 0.10.19-alpha status (2026-12-20) - build-standalone, UNTESTED. Protocol 37.
+User report (0.10.18 test): the load wait worked; other players' ships skip a lot, even on LAN.
+- Load wait: the host log showed the held ship still drifting at 0.33 units/s (about 2-3 units over the wait). The ship's position is
+  now pinned for the whole wait, not just its speed zeroed. Rotation is still free.
+- Skipping remote ships: the cause is NOT known - nothing in the current logs measures it. New "[SMOOTH]" line every 5 s on every
+  machine, per remote ship: frames, frames it moved, longest run of frames it stood still, biggest single-frame jump, fps.
+  Smooth = moved on nearly every frame. Skipping = long still runs then big jumps. Those numbers will show which side is at fault.
+- Seen in the logs, not changed: olmod's KeyNotFoundException in MPTweaksOnLoadoutDataMessage on the host when a joiner's loadout
+  arrives (each level start, no visible effect so far); on the joiner, 3 NullReferenceExceptions in Robot.AimInstantTarget when the
+  host's challenge robots arrived before the joiner had loaded the level (all 3 robots were re-sent and appeared after loading).
+- Code: LoadWait.HoldShip pins rigidbody.position; ShipDiag.cs (SD1 GameManager.LateUpdate).

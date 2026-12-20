@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.19-alpha (2026-12-20) - held ship pinned in place; remote-ship smoothness diagnostics, UNTESTED build (all players must run 0.10.19-alpha; protocol 37)
+User report (0.10.18 test): the load wait worked; other players' ships skip a lot, even on LAN.
+- Load wait: the host log showed the held ship still drifting at 0.33 units/s (about 2-3 units over the wait). The ship's position is
+  now pinned for the whole wait, not just its speed zeroed. Rotation is still free.
+- Skipping remote ships: the cause is NOT known - nothing in the current logs measures it. New "[SMOOTH]" line every 5 s on every
+  machine, per remote ship: frames, frames it moved, longest run of frames it stood still, biggest single-frame jump, fps.
+  Smooth = moved on nearly every frame. Skipping = long still runs then big jumps. Those numbers will show which side is at fault.
+- Seen in the logs, not changed: olmod's KeyNotFoundException in MPTweaksOnLoadoutDataMessage on the host when a joiner's loadout
+  arrives (each level start, no visible effect so far); on the joiner, 3 NullReferenceExceptions in Robot.AimInstantTarget when the
+  host's challenge robots arrived before the joiner had loaded the level (all 3 robots were re-sent and appeared after loading).
+
 ## 0.10.18-alpha (2026-12-20) - load wait holds every player and lasts until everyone is actually playing, UNTESTED build (all players must run 0.10.18-alpha; protocol 37)
 User report (0.10.17 test): all players should be held, not just the host; and the host's ship was still seen flying around while
 the other player was loading.

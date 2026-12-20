@@ -25,6 +25,7 @@ namespace OlCoop.World
 
         static bool s_active, s_ai_was, s_level_started, s_sent_ready;
         static float s_start = -1f, s_speed_log;
+        static Vector3 s_hold_pos; static bool s_hold_pos_set;
         static readonly HashSet<int> s_ready = new HashSet<int>();
         public static bool Holding { get { return s_active; } }
 
@@ -67,7 +68,7 @@ namespace OlCoop.World
                 int pending = Pending();
                 if (pending > 0)
                 {
-                    s_active = true; s_ai_was = RobotManager.m_AI_enabled; RobotManager.m_AI_enabled = false;
+                    s_active = true; s_hold_pos_set = false; s_ai_was = RobotManager.m_AI_enabled; RobotManager.m_AI_enabled = false;
                     CoopStatus.Set(6, Text);
                     Broadcast(1);
                     CoopLog.Write("FLOW", "host: " + pending + " joiner(s) still loading; all ships held (rotate only) and robots paused");
@@ -89,6 +90,7 @@ namespace OlCoop.World
 
         static void Release(string why, bool tell)
         {
+            s_hold_pos_set = false;
             s_active = false; s_start = -1f;
             if (IsHost) { RobotManager.m_AI_enabled = s_ai_was; if (tell) Broadcast(0); }
             if (CoopStatus.Code == 6) CoopStatus.Clear();
@@ -114,7 +116,7 @@ namespace OlCoop.World
             try
             {
                 int v = msg.ReadMessage<IntegerMessage>().value;
-                if (v == 1 && !s_active) { s_active = true; CoopStatus.Set(6, Text); CoopLog.Write("FLOW", "joiner: host says players are still loading; ship held (rotate only)"); }
+                if (v == 1 && !s_active) { s_active = true; s_hold_pos_set = false; CoopStatus.Set(6, Text); CoopLog.Write("FLOW", "joiner: host says players are still loading; ship held (rotate only)"); }
                 else if (v == 0 && s_active) Release("host says all players loaded", false);
             }
             catch (Exception ex) { CoopLog.Error("LW6", ex); }
@@ -131,7 +133,11 @@ namespace OlCoop.World
         public static void HoldShip(PlayerShip ps)
         {
             if (!s_active || ps == null || !ps.isLocalPlayer || ps.c_rigidbody == null) return;
+            // 0.10.19: the 0.10.18 host log showed the held ship still drifting at 0.33 u/s (thrust added after our velocity reset
+            // still integrates). Now the position is pinned too; rotation is left alone.
+            if (!s_hold_pos_set) { s_hold_pos = ps.c_rigidbody.position; s_hold_pos_set = true; }
             ps.c_rigidbody.velocity = Vector3.zero;
+            ps.c_rigidbody.position = s_hold_pos;
         }
     }
 
