@@ -33,7 +33,7 @@ EOV
 REFS=()
 for r in Assembly-CSharp Assembly-CSharp-firstpass System System.Core UnityEngine UnityEngine.CoreModule \
          UnityEngine.Networking UnityEngine.UNETModule UnityEngine.PhysicsModule UnityEngine.IMGUIModule \
-         UnityEngine.AudioModule UnityEngine.ParticleSystemModule UnityEngine.TextRenderingModule UnityEngine.InputModule UnityEngine.VRModule UnityEngine.AnimationModule Newtonsoft.Json; do
+         UnityEngine.AudioModule UnityEngine.ParticleSystemModule UnityEngine.TextRenderingModule UnityEngine.InputModule UnityEngine.VRModule UnityEngine.AnimationModule UnityEngine.UnityWebRequestModule Newtonsoft.Json; do
   REFS+=("-r:$GAME_MANAGED/$r.dll")
 done
 mcs -nostdlib -r:"$GAME_MANAGED/mscorlib.dll" "${REFS[@]}" -r:lib/0Harmony.dll -r:"$OLMOD_DLL" \

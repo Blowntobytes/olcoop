@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.20 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 358 patches, 0 problems, 0.10.20;
+  `VERSION` ("0.10.21 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 361 patches, 0 problems, 0.10.21;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1351,3 +1351,14 @@ User report (0.10.19 test): on the host, the joiner's ship looked smooth; on the
   uneven updates, or whether they arrive evenly and the joiner's smoothing is at fault.
 - Code facts (IL): ship snapshots are sent once per host physics tick (PlayerShip.FixedUpdateAll -> Server.SendSnapshotsToPlayers, replaced by olmod MPNoPositionCompression prefix); joiner input once per joiner tick. GameManager.Update sets 60 Hz fixed only when IsMultiplayer; co-op is isMP=False so flat = adaptive 40-120 Hz, VR = 90 Hz. Proposed (not done, needs user OK): force 60 Hz in co-op.
 - Code: ShipDiag.cs SD2 (Client.OnPlayerSnapshotToClient), SD3 (olmod OnNewPlayerSnapshotToClient), SD4 (PlayerShip.FixedUpdateAll).
+
+## 0.10.21-alpha status (2026-12-20) - build-standalone, UNTESTED. Protocol 37.
+User request: check GitHub for a newer olcoop on launch and suggest updating, the way olmod does.
+- Done the same way as olmod (checked in olmod's code): when the game starts, olcoop asks GitHub for the list of olcoop releases
+  (github.com/Blowntobytes/olcoop, 10 s timeout) and compares the newest release's version number with the one running.
+- If GitHub has a newer one, the main menu shows "OLCOOP UPDATE AVAILABLE" and a "GET OLCOOP x.y.z" button on the right side, under
+  olmod's own update notice. The button opens the olcoop releases page in your browser. Nothing is downloaded or installed for you.
+- No internet, GitHub down or rate-limited: nothing is shown; the log says why ("[UPDATE]" lines).
+- Includes 0.10.20's [SMOOTH] network timing diagnostics.
+- Code: UpdateCheck.cs (UC1 GameplayManager.Initialize -> UnityWebRequest coroutine on GameManager.m_gm; UC2 UIElement.DrawMainMenu draws at UI_RIGHT-10,-85 and button id 41 at UI_RIGHT-140,225; UC3 MenuManager.MainMenuUpdate opens the page). build.sh now references UnityEngine.UnityWebRequestModule. olmod reference: GameMod.VersionHandling (OlmodVersion, PCheckNewOlmodVersion on GameplayManager.Initialize, PVersionDisplay, PHandleOlmodUpdateSelect id 12).
+- Unverified: on-screen position (needs a screenshot) and controller reachability of button 41. GitHub latest is still v0.10.11, so the notice can only be seen after a newer public release.

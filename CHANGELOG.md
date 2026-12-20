@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.21-alpha (2026-12-20) - update check on launch, UNTESTED build (all players must run 0.10.21-alpha; protocol 37)
+User request: check GitHub for a newer olcoop on launch and suggest updating, the way olmod does.
+- Done the same way as olmod (checked in olmod's code): when the game starts, olcoop asks GitHub for the list of olcoop releases
+  (github.com/Blowntobytes/olcoop, 10 s timeout) and compares the newest release's version number with the one running.
+- If GitHub has a newer one, the main menu shows "OLCOOP UPDATE AVAILABLE" and a "GET OLCOOP x.y.z" button on the right side, under
+  olmod's own update notice. The button opens the olcoop releases page in your browser. Nothing is downloaded or installed for you.
+- No internet, GitHub down or rate-limited: nothing is shown; the log says why ("[UPDATE]" lines).
+- Includes 0.10.20's [SMOOTH] network timing diagnostics.
+
 ## 0.10.20-alpha (2026-12-20) - network timing diagnostics for jittery remote ships, UNTESTED build (all players must run 0.10.20-alpha; protocol 37)
 User report (0.10.19 test): on the host, the joiner's ship looked smooth; on the joiner, the host's ship was jittery when strafing.
 - The 0.10.19 [SMOOTH] lines agree. Host's view of the joiner: biggest single-frame jump 0.03-0.20 while flying, moving on almost

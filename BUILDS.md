@@ -116,3 +116,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.18-alpha | 37 | 12-20 | pass (load wait, user 12-20; host ship drifted 0.33 u/s) | - | - | load wait holds every player until each joiner reports PLAYING (msgs 221/222); tag v0.10.18-alpha, build-standalone, dist/olcoop-0.10.18-alpha.zip |
 | 0.10.19-alpha | 37 | 12-20 | diag ok (joiner sees host jitter) | - | - | held ship position pinned; [SMOOTH] remote-ship diagnostics; tag v0.10.19-alpha, build-standalone, dist/olcoop-0.10.19-alpha.zip |
 | 0.10.20-alpha | 37 | 12-20 | untested | - | - | [SMOOTH] tick rate + snapshot arrival diagnostics; tag v0.10.20-alpha, build-standalone, dist/olcoop-0.10.20-alpha.zip |
+| 0.10.21-alpha | 37 | 12-20 | untested | - | - | GitHub update check + main-menu GET OLCOOP button; tag v0.10.21-alpha, build-standalone, dist/olcoop-0.10.21-alpha.zip |
