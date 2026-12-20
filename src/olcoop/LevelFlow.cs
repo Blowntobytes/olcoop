@@ -1140,7 +1140,11 @@ namespace OlCoop.World
             else if (!want && s_on) { UIManager.ClearOverlayElement(Slot); s_on = false; }
         }
         /// 0.10.9 (user): nothing over the campaign's final cutscene.
-        public static bool FinalCinematic { get { try { return GameplayManager.IsLastLevel && GameplayManager.m_gameplay_state != GameplayState.PLAYING; } catch { return false; } } }
+        /// 0.10.17 (user: no "waiting for players" banner when a new game starts at level 16): 0.10.10 hid the banner whenever the
+        /// level was the campaign's last and not in gameplay - which also hid it on the upgrade screen and the ready gate BEFORE level 16.
+        /// Now only after the last level has been completed (its final cutscene / results).
+        public static bool FinalDone;
+        public static bool FinalCinematic { get { return FinalDone && GameplayManager.m_gameplay_state != GameplayState.PLAYING; } }
         public static void Draw(UIElement uie)
         {
             if (s_text == null || FinalCinematic) return;
@@ -1390,5 +1394,30 @@ namespace OlCoop.World
         {
             try { return !CoopStatus.LeaveSelected(); } catch (Exception ex) { CoopLog.Error("F30", ex); return true; }
         }
+    }
+}
+
+namespace OlCoop.World
+{
+    [HarmonyPatch(typeof(GameplayManager), "DoneLevel")]
+    static class F31_FinalDone
+    {
+        static void Postfix(GameplayManager.DoneReason reason)
+        {
+            try { if (reason == GameplayManager.DoneReason.Escaped && GameplayManager.IsLastLevel && CoopConfig.Active) { CoopStatus.FinalDone = true; CoopLog.Write("FLOW", "campaign's last level completed: co-op banner hidden over the ending"); } }
+            catch (Exception ex) { CoopLog.Error("F31", ex); }
+        }
+    }
+
+    [HarmonyPatch(typeof(GameplayManager), "LoadLevel")]
+    static class F32_FinalReset
+    {
+        static void Prefix() { CoopStatus.FinalDone = false; }
+    }
+
+    [HarmonyPatch(typeof(GameplayManager), "CreateNewGame")]
+    static class F33_FinalResetNewGame
+    {
+        static void Postfix() { CoopStatus.FinalDone = false; }
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.17-alpha (2026-12-20) - waiting banner on the last level's upgrade screen, wait for all players to load, UNTESTED build (all players must run 0.10.17-alpha; protocol 36)
+User report (host, 0.10.16): starting a new campaign at level 16, after the upgrades there was no continue and no "waiting" banner;
+the host also loaded in much faster and was attacked before the other player had loaded.
+- Missing banner, found in the host log: level 16 (sp_alien_16) is the campaign's last level. 0.10.10 hid the co-op banner on the
+  last level whenever you weren't flying (so the "LEVEL COMPLETE" text wouldn't sit over the final cutscene). That also hid it on the
+  upgrade screen and ready gate before level 16: the log shows "WAITING FOR PLAYERS - 0 OF 1 READY" set but "drawn 0 of 243 frames".
+  Now the banner is hidden only after the last level has been completed (logged: "campaign's last level completed").
+- New: when a level starts, the host waits for every joiner to load in. Banner "WAITING FOR OTHER PLAYERS TO LOAD"; the host's ship
+  can rotate but not move, and robots are paused (their AI is switched off, the same switch the game itself has). It ends when every
+  joiner has a ship in the level, when they disconnect, or after 120 s. Logged as "still loading; ship held" / "load wait over".
+  Limitation: only the host is held. With 3-4 players, a joiner who loads before another joiner can move (robots are still paused).
+
 ## 0.10.16-alpha (2026-12-09) - HUD surface put back exactly after spectating, UNTESTED build (all players must run 0.10.16-alpha; protocol 36)
 User report (VR host, 0.10.14): the story text in the campaign's final cutscene was upside down / mirrored for the host; vanilla VR and
 flat-screen players see it fine.
