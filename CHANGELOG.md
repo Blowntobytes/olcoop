@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.22-alpha (2026-12-20) - olmod's own update notice hidden, UNTESTED build (all players must run 0.10.22-alpha; protocol 37)
+User: olmod update notifications must be hidden - olcoop ships its own olmod and updating it by hand would break olcoop.
+- olmod asks GitHub for the newest olmod at launch and keeps the answer; its "OLMOD UPDATE AVAILABLE" text and "GET OLMOD" button
+  only appear when that answer is newer than the running olmod. olcoop now throws that answer away, so they never appear.
+  olmod still starts normally; "UNOFFICIAL MODIFIED VERSION" (olmod's normal label) still shows.
+- The log notes it once: "[UPDATE] olmod reports olmod x on GitHub; olmod's update notice hidden".
+- olcoop's own update notice (0.10.21) is unchanged.
+
 ## 0.10.21-alpha (2026-12-20) - update check on launch, UNTESTED build (all players must run 0.10.21-alpha; protocol 37)
 User request: check GitHub for a newer olcoop on launch and suggest updating, the way olmod does.
 - Done the same way as olmod (checked in olmod's code): when the game starts, olcoop asks GitHub for the list of olcoop releases

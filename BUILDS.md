@@ -117,3 +117,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.19-alpha | 37 | 12-20 | diag ok (joiner sees host jitter) | - | - | held ship position pinned; [SMOOTH] remote-ship diagnostics; tag v0.10.19-alpha, build-standalone, dist/olcoop-0.10.19-alpha.zip |
 | 0.10.20-alpha | 37 | 12-20 | untested | - | - | [SMOOTH] tick rate + snapshot arrival diagnostics; tag v0.10.20-alpha, build-standalone, dist/olcoop-0.10.20-alpha.zip |
 | 0.10.21-alpha | 37 | 12-20 | untested | - | - | GitHub update check + main-menu GET OLCOOP button; tag v0.10.21-alpha, build-standalone, dist/olcoop-0.10.21-alpha.zip |
+| 0.10.22-alpha | 37 | 12-20 | untested | - | - | olmod update notice hidden (UC4 set_LatestKnownVersion); tag v0.10.22-alpha, build-standalone, dist/olcoop-0.10.22-alpha.zip |

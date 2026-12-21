@@ -95,3 +95,29 @@ namespace OlCoop.Session
         }
     }
 }
+
+namespace OlCoop.Session
+{
+    /// 0.10.22 (user: "olmod update notifications need to be hidden since obviously it would break my build"). olcoop ships its own
+    /// olmod copy; a player updating it by hand would break olcoop. olmod (GameMod.VersionHandling.OlmodVersion) stores GitHub's
+    /// newest olmod version through the LatestKnownVersion setter, and its main-menu notice + "GET OLMOD" button only draw when
+    /// running < latest. We discard every value written there, so latest stays null and the notice never shows. olmod's own
+    /// startup (Setup, running version) is untouched.
+    [HarmonyPatch]
+    static class UC4_HideOlmodUpdate
+    {
+        public const string OlmodTarget = "GameMod.VersionHandling.OlmodVersion:set_LatestKnownVersion";
+        static int s_logged;
+        static bool Prepare() { return TargetMethod() != null; }
+        static System.Reflection.MethodBase TargetMethod()
+        {
+            var t = AccessTools.TypeByName("GameMod.VersionHandling.OlmodVersion");
+            return t == null ? null : AccessTools.PropertySetter(t, "LatestKnownVersion");
+        }
+        static void Prefix(ref System.Version value)
+        {
+            if (value != null && s_logged++ < 3) CoopLog.Write("UPDATE", "olmod reports olmod " + value + " on GitHub; olmod's update notice hidden (olcoop ships its own olmod - don't update it by hand)");
+            value = null;
+        }
+    }
+}
