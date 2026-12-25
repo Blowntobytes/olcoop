@@ -401,6 +401,7 @@ namespace OlCoop.World
 
         static bool Prefix(ScriptBase __instance)
         {
+            if (CoopWorld.IsHost && OlCoop.World.LoadWait.DeferScript(__instance)) return false;
             if (!CoopWorld.IsJoiner || !CoopWorld.Matched) return true;
             if (CoopWorld.Injecting) return true;
             CoopWorld.NoteSuppressed(__instance.GetType().Name + " '" + __instance.gameObject.name + "'");

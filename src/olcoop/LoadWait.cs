@@ -29,6 +29,37 @@ namespace OlCoop.World
         static readonly HashSet<int> s_ready = new HashSet<int>();
         public static bool Holding { get { return s_active; } }
 
+        // 0.10.24 (user: "the starting script ... should be held until all players load so every player can hear it"). On the host,
+        // from level start until the load wait ends, level scripts (comm messages, robot reveals, ...) are queued instead of run, then
+        // run in the same order once everyone is in (or the wait gives up / was never needed). Only when a joiner is connected.
+        static bool s_defer, s_replaying;
+        static readonly List<ScriptBase> s_queue = new List<ScriptBase>();
+        public static bool DeferScript(ScriptBase sb)
+        {
+            if (!s_defer || s_replaying || sb == null) return false;
+            s_queue.Add(sb);
+            CoopLog.Write("FLOW", "host: level script " + sb.GetType().Name + " '" + sb.gameObject.name + "' held until all players have loaded");
+            return true;
+        }
+        static void RunDeferred(string why)
+        {
+            if (!s_defer) return;
+            s_defer = false;
+            if (s_queue.Count == 0) return;
+            CoopLog.Write("FLOW", "host: running " + s_queue.Count + " held level script(s) now (" + why + ")");
+            s_replaying = true;
+            try
+            {
+                foreach (var sb in s_queue)
+                {
+                    if (sb == null) continue;
+                    try { var m = AccessTools.Method(sb.GetType(), "ActivateScriptLink", Type.EmptyTypes); if (m != null) m.Invoke(sb, null); }
+                    catch (Exception ex) { CoopLog.Error("LW9", ex); }
+                }
+            }
+            finally { s_replaying = false; s_queue.Clear(); }
+        }
+
         static bool IsHost { get { CoopConfig.EnsureInit(); return CoopConfig.IsHost; } }
         static bool IsJoiner { get { CoopConfig.EnsureInit(); return CoopConfig.IsJoiner; } }
 
@@ -41,11 +72,12 @@ namespace OlCoop.World
         }
         static int Pending() { int n = 0; foreach (var c in Joiners()) if (!s_ready.Contains(c.connectionId)) n++; return n; }
 
-        public static void OnLevelStart() { s_level_started = true; s_sent_ready = false; s_start = Time.realtimeSinceStartup; s_ready.Clear(); }
+        public static void OnLevelStart() { s_queue.Clear(); s_defer = IsHost && Joiners().Count > 0; s_level_started = true; s_sent_ready = false; s_start = Time.realtimeSinceStartup; s_ready.Clear(); }
         public static void Reset()
         {
             if (s_active) Release("level ended", false);
             s_level_started = false; s_sent_ready = false; s_start = -1f; s_ready.Clear();
+            s_defer = false; s_queue.Clear();
         }
 
         public static void Tick()
@@ -73,6 +105,7 @@ namespace OlCoop.World
                     Broadcast(1);
                     CoopLog.Write("FLOW", "host: " + pending + " joiner(s) still loading; all ships held (rotate only) and robots paused");
                 }
+                if (!s_active) RunDeferred("no one was still loading");
                 s_start = s_active ? s_start : -1f;
                 return;
             }
@@ -92,7 +125,7 @@ namespace OlCoop.World
         {
             s_hold_pos_set = false;
             s_active = false; s_start = -1f;
-            if (IsHost) { RobotManager.m_AI_enabled = s_ai_was; if (tell) Broadcast(0); }
+            if (IsHost) { RobotManager.m_AI_enabled = s_ai_was; if (tell) Broadcast(0); if (tell) RunDeferred(why); }
             if (CoopStatus.Code == 6) CoopStatus.Clear();
             CoopLog.Write("FLOW", (IsHost ? "host" : "joiner") + ": load wait over - " + why + "; ships" + (IsHost ? " and robots" : "") + " released");
         }

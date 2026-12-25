@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.23 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.24 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 362 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1380,3 +1380,15 @@ User also reported the load wait (pause) still not working on level 16. The 12-2
 joiner was held from 07:48:18 until it reported playing at 07:48:33 and was released 40 ms later. What the user saw that looked wrong
 is not known yet - no change made to the load wait in this build.
 - 0.10.22 test facts: olmod update notice hidden OK (log line seen); olcoop update check OK ("newest on GitHub v0.10.14-alpha - up to date"). Snapshot timing (joiner): 120/s host updates, gaps max 15-35 ms while flying; both PCs flat-screen at 120 Hz fixed (8.33 ms); host stood still most of the test so no strafing data.
+
+## 0.10.24-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (clarifying the 0.10.22 report): the level's starting script (the opening comm message) must be held until all players have
+loaded, so every player hears it.
+- Found in the 12-25 host log: on level 16 the host ran the opening comm message and two robot reveals at 07:47:35, before its own
+  loading screen ended and long before the joiner arrived (07:47:53).
+- Now, when a joiner is connected, the host holds every level script that fires from level start until the load wait ends, then runs
+  them in the same order, so the joiners get them live. Log: "host: level script ... held until all players have loaded" and
+  "host: running N held level script(s) now (all players loaded)". If no one is still loading when the host starts playing, they
+  run straight away; if the wait gives up after 120 s they run then.
+- Includes 0.10.23 (smaller, higher LEAVE SESSION button).
+- Code: WorldSync.cs W1 prefix -> LoadWait.DeferScript (host); LoadWait.RunDeferred replays via reflection ActivateScriptLink with s_replaying so W1 postfix broadcasts normally. Defer starts at StartLevel when a verified joiner is connected; ends on release, on "no one loading", or is dropped on DoneLevel.

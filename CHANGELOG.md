@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.24-alpha (2026-12-25) - level start scripts wait until everyone has loaded, UNTESTED build (all players must run 0.10.24-alpha; protocol 37)
+User (clarifying the 0.10.22 report): the level's starting script (the opening comm message) must be held until all players have
+loaded, so every player hears it.
+- Found in the 12-25 host log: on level 16 the host ran the opening comm message and two robot reveals at 07:47:35, before its own
+  loading screen ended and long before the joiner arrived (07:47:53).
+- Now, when a joiner is connected, the host holds every level script that fires from level start until the load wait ends, then runs
+  them in the same order, so the joiners get them live. Log: "host: level script ... held until all players have loaded" and
+  "host: running N held level script(s) now (all players loaded)". If no one is still loading when the host starts playing, they
+  run straight away; if the wait gives up after 120 s they run then.
+- Includes 0.10.23 (smaller, higher LEAVE SESSION button).
+
 ## 0.10.23-alpha (2026-12-25) - LEAVE SESSION button smaller and higher, UNTESTED build (all players must run 0.10.23-alpha; protocol 37)
 User (0.10.22 test, screenshot): the between-levels LEAVE SESSION button is too large and overlaps the page-up hint and the upgrade list.
 - Button scale 0.6 x 0.6 -> 0.45 wide x 0.5 tall, raised 45 units (UI_BOTTOM-150 -> UI_BOTTOM-195).
