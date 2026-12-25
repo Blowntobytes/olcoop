@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.33-alpha (2026-12-25) - opening script waits for a joiner who connected during the host's level load, UNTESTED build (all players must run 0.10.33-alpha; protocol 37)
+User (0.10.32 test): entering level 15 the opening script did not wait for the other player.
+- 11:19 host log, 2nd session: host level start 11:21:05.643, joiner's connection verified 05.742, opening script (ScriptCommMessage
+  24) ran unheld at 05.875; the load wait itself then held ships correctly (08.924-09.862). Since 0.10.24 the decision to hold
+  scripts was made once at level start, and the joiner connected 0.1 s too late to count. Not caused by 0.10.32's changes.
+- The host now holds level scripts from every level start; the first PLAYING tick starts the load wait if anyone is still loading
+  (scripts run when they're in) or runs them at once if no one is.
+- 1st session (11:20): the joiner connected after the host's level was already running (join in progress); the opening script
+  had already played. Unchanged.
+
 ## 0.10.32-alpha (2026-12-25) - release candidate: olmod lobby check skipped, F9 off, UNTESTED build (all players must run 0.10.32-alpha; protocol 37)
 User: check the 11:00 session (0.10.31, level 15, F9 boss fight, team wipe and restart) thoroughly for a public release candidate.
 - Host "[ERROR] steam server receive: KeyNotFoundException" each time a joiner's loadout arrived (11:03:17, 11:09:12), thrown by

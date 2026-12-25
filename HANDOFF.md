@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.32 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.33 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1493,3 +1493,13 @@ User: check the 11:00 session (0.10.31, level 15, F9 boss fight, team wipe and r
 - Still open (not fixed): freezes of 100-217 ms on both PCs at the same moments, no GC/logging/slow motion involved, near ship
   deaths; joiner kill counter 1 behind the host's after a robot died while hidden on the joiner (id=14, visible=False); UNET
   "host id" warnings ~4/s in both unity.logs; olmod ship smoothing NullReferenceException once per joiner spawn (suppressed).
+
+## 0.10.33-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (0.10.32 test): entering level 15 the opening script did not wait for the other player.
+- 11:19 host log, 2nd session: host level start 11:21:05.643, joiner's connection verified 05.742, opening script (ScriptCommMessage
+  24) ran unheld at 05.875; the load wait itself then held ships correctly (08.924-09.862). Since 0.10.24 the decision to hold
+  scripts was made once at level start, and the joiner connected 0.1 s too late to count. Not caused by 0.10.32's changes.
+- The host now holds level scripts from every level start; the first PLAYING tick starts the load wait if anyone is still loading
+  (scripts run when they're in) or runs them at once if no one is.
+- 1st session (11:20): the joiner connected after the host's level was already running (join in progress); the opening script
+  had already played. Unchanged.

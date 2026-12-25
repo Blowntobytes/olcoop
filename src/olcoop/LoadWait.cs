@@ -72,7 +72,11 @@ namespace OlCoop.World
         }
         static int Pending() { int n = 0; foreach (var c in Joiners()) if (!s_ready.Contains(c.connectionId)) n++; return n; }
 
-        public static void OnLevelStart() { s_queue.Clear(); s_defer = IsHost && Joiners().Count > 0; s_level_started = true; s_sent_ready = false; s_start = Time.realtimeSinceStartup; s_ready.Clear(); }
+        // 0.10.33 (user: "the opening script does not pause and wait for the other player"; 11:21 host log: level start 05.643, joiner's
+        // connection verified 05.742, opening script ran 05.875 - s_defer was decided at level start, 0.1 s before the joiner counted).
+        // The host now always holds level scripts from level start; the first PLAYING tick either starts the load wait (someone still
+        // loading - scripts wait for them) or runs them straight away (nobody loading), as before.
+        public static void OnLevelStart() { s_queue.Clear(); s_defer = IsHost; s_level_started = true; s_sent_ready = false; s_start = Time.realtimeSinceStartup; s_ready.Clear(); }
         public static void Reset()
         {
             if (s_active) Release("level ended", false);
