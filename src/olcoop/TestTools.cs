@@ -36,7 +36,22 @@ namespace OlCoop.World
             foreach (var p in Overload.NetworkManager.m_Players)
                 if (p != null && !p.isLocalPlayer && p.c_player_ship != null && CoopFlow.HostTeleportNextTo(p.c_player_ship, me)) moved++;
             CoopLog.Write("TEST", "F9 boss warp: host moved near " + boss.robot_type + " (boss at " + target.ToString("F0") + ", hidden=" + boss.m_init_hidden + ") to " + sp.position.ToString("F1") + "; " + moved + " joiner(s) moved next to the host");
-            GameplayManager.AddHUDMessage("TEST: WARPED TO THE BOSS", -1, true);
+            // 0.10.27 (user: F9 put us at the boss but it never appeared - its trigger hadn't fired): start the boss fight the same way the
+            // level does, by running the level's ScriptLockdownBoss. Its normal hook broadcasts it to the joiners.
+            int started = 0;
+            var tsl = AccessTools.TypeByName("ScriptLockdownBoss");
+            if (tsl != null)
+                foreach (var o in Resources.FindObjectsOfTypeAll(tsl))
+                {
+                    var c = o as Component;
+                    if (c == null || !c.gameObject.scene.isLoaded) continue;
+                    var m = AccessTools.Method(tsl, "ActivateScriptLink", Type.EmptyTypes);
+                    if (m == null) continue;
+                    try { m.Invoke(c, null); started++; CoopLog.Write("TEST", "F9 boss warp: ran " + c.gameObject.name + " (starts the boss fight)"); }
+                    catch (Exception ex) { CoopLog.Error("TT2", ex); }
+                }
+            if (started == 0) CoopLog.Write("TEST", "F9 boss warp: this level has no ScriptLockdownBoss to start the fight");
+            GameplayManager.AddHUDMessage(started > 0 ? "TEST: WARPED TO THE BOSS - FIGHT STARTED" : "TEST: WARPED TO THE BOSS", -1, true);
         }
     }
 

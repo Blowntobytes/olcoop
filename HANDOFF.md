@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.26 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.27 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1426,3 +1426,14 @@ enemies); the joiner's ship still looks jittery.
   longest gap between them (the host moves a joiner's ship from those). Uneven gaps would show the cause is on the network/input side.
 - Includes 0.10.25's boss visibility fix.
 - Code: TestTools.cs (TestBossWarp F9, PerfDiag; PD1 prefix Server.OnPlayerInputToServer; TT1 GameManager.Update). Remove/disable F9 before a public release.
+
+## 0.10.27-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (0.10.26 test): F9 moved both players to the boss but the boss never appeared - its trigger hadn't fired. Both ships now look
+smooth on the other PC.
+- Host log: "F9 boss warp: host moved near BOSS3 (boss at (0, -1, 14), hidden=True) ... 1 joiner(s) moved", and no lockdown after it;
+  the boss stayed "active=False hidden=True" on both PCs.
+- F9 now also runs the level's own ScriptLockdownBoss (the script that started the 12-25 fight at 09:07:09: lockdown, boss revealed,
+  boss bar). It goes through the normal script hook, so the joiners run it too. Log: "[TEST] F9 boss warp: ran ... (starts the boss
+  fight)"; HUD "TEST: WARPED TO THE BOSS - FIGHT STARTED".
+- [PERF] in the 0.10.26 test: host steady ~240-260 fps; the joiner's controls arrived at an even 120/s with gaps up to 24 ms (one
+  173 ms gap at level start). Smooth ships were reported for this session; nothing was changed for that.

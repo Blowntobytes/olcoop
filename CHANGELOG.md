@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.27-alpha (2026-12-25) - F9 test warp also starts the boss fight, UNTESTED build (all players must run 0.10.27-alpha; protocol 37)
+User (0.10.26 test): F9 moved both players to the boss but the boss never appeared - its trigger hadn't fired. Both ships now look
+smooth on the other PC.
+- Host log: "F9 boss warp: host moved near BOSS3 (boss at (0, -1, 14), hidden=True) ... 1 joiner(s) moved", and no lockdown after it;
+  the boss stayed "active=False hidden=True" on both PCs.
+- F9 now also runs the level's own ScriptLockdownBoss (the script that started the 12-25 fight at 09:07:09: lockdown, boss revealed,
+  boss bar). It goes through the normal script hook, so the joiners run it too. Log: "[TEST] F9 boss warp: ran ... (starts the boss
+  fight)"; HUD "TEST: WARPED TO THE BOSS - FIGHT STARTED".
+- [PERF] in the 0.10.26 test: host steady ~240-260 fps; the joiner's controls arrived at an even 120/s with gaps up to 24 ms (one
+  173 ms gap at level start). Smooth ships were reported for this session; nothing was changed for that.
+
 ## 0.10.26-alpha (2026-12-25) - F9 test warp to the boss; frame-rate and joiner-controls diagnostics, UNTESTED build (all players must run 0.10.26-alpha; protocol 37)
 User: add a testing key to get to the boss quickly; severe frame-rate loss in some areas of level 15 (maybe effects from many
 enemies); the joiner's ship still looks jittery.
