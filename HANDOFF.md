@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.30 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.31 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1469,3 +1469,14 @@ User (0.10.29 test): stutters "much better". Audio stutters on the host, not eve
   (+0.5/s while the timer is above -1, then +2/s). N20 (0.7.13, meant for the weapon wheel) snapped it to 1 in one frame instead.
 - N20 now only cancels the weapon wheel's slow motion (WheelSelectActive); a time bomb's slow motion ends the stock way on each PC.
 - [HITCH] lines add timeScale and the slow-motion amount/timer.
+
+## 0.10.31-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User: the weapon wheel slow motion should not be in place during co-op sessions.
+- Game code: GameplayManager.Update reads WheelSelectActive once, only to choose the wheel's 0.16667 slow motion; that branch also
+  skips the time bomb's SLOW_MO_TIMER countdown. 0.7.13-0.10.30 undid the wheel slow motion after the fact (0.10.29 and older also
+  snapped a time bomb's ease-back to full speed; 0.10.30 skipped the cancel while a time bomb timer ran, so the wheel could still
+  slow the game during a time bomb).
+- N20 now hides WheelSelectActive from that one read (prefix clears it, postfix restores it): the wheel never slows the game in
+  co-op, and a time bomb's slow motion counts down and eases back the stock way, wheel open or not. Log: "[NET] co-op: weapon wheel
+  open - its slow motion is off in co-op" (first 5).
+- Keeps 0.10.30's [HITCH] timeScale/slow-motion fields.

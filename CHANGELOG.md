@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.31-alpha (2026-12-25) - no weapon wheel slow motion in co-op, UNTESTED build (replaces untested 0.10.30; all players must run 0.10.31-alpha; protocol 37)
+User: the weapon wheel slow motion should not be in place during co-op sessions.
+- Game code: GameplayManager.Update reads WheelSelectActive once, only to choose the wheel's 0.16667 slow motion; that branch also
+  skips the time bomb's SLOW_MO_TIMER countdown. 0.7.13-0.10.30 undid the wheel slow motion after the fact (0.10.29 and older also
+  snapped a time bomb's ease-back to full speed; 0.10.30 skipped the cancel while a time bomb timer ran, so the wheel could still
+  slow the game during a time bomb).
+- N20 now hides WheelSelectActive from that one read (prefix clears it, postfix restores it): the wheel never slows the game in
+  co-op, and a time bomb's slow motion counts down and eases back the stock way, wheel open or not. Log: "[NET] co-op: weapon wheel
+  open - its slow motion is off in co-op" (first 5).
+- Keeps 0.10.30's [HITCH] timeScale/slow-motion fields.
+
 ## 0.10.30-alpha (2026-12-25) - time bomb slow motion ends the game's own way, UNTESTED build (all players must run 0.10.30-alpha; protocol 37)
 User (0.10.29 test): stutters "much better". Audio stutters on the host, not every time, when the host fires a time bomb.
 - 0.10.29 [HITCH]: no garbage collection and 0-1 olcoop log lines in any frozen frame (the joiner logged ~600 [DMG] lines in 5 s

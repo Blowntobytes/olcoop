@@ -198,19 +198,20 @@ namespace OlCoop.Session
     [HarmonyPatch(typeof(GameplayManager), "Update")]
     static class N20_NoWheelSlowMoInCoop
     {
+        // 0.10.31 (user: the weapon wheel slow motion should not be in place during co-op sessions). GameplayManager.Update reads
+        // WheelSelectActive once (IL_0026), only to pick the wheel's 0.16667 slow motion - and that branch also skips the time bomb's
+        // SLOW_MO_TIMER countdown. Hide the flag from that one read: the wheel never slows the game in co-op, and a time bomb's slow
+        // motion counts down and eases back the stock way even with the wheel open. (0.10.30 snapped any non-wheel slow motion to 1
+        // after the timer ran out; 0.7.13-0.10.29 also cut a time bomb's ease-back short.) The flag is restored right after.
         static int s_logged;
-        static void Postfix()
+        static void Prefix(out bool __state)
         {
-            if (!CoopConfig.Active || GameplayManager.IsMultiplayer || GameplayManager.SLOW_MO_TIMER > 0f) return;
-            if (GameplayManager.SLOW_MO_AMOUNT >= 1f) return;
-            // 0.10.30 (user: host audio stutters, not every time, after the host fires a time bomb; [HITCH] 184/260 ms frames on the host
-            // in the frame this snapped a time bomb's 0.59 back to 1): GameplayManager.Update eases SLOW_MO_AMOUNT back to 1 by itself
-            // once SLOW_MO_TIMER runs out (+0.5/s until the timer passes -1, then +2/s), and it happens on every PC since each one runs
-            // its own time bomb. Only the weapon wheel (WheelSelectActive outside MP scenes, one player only) is cancelled now.
-            if (!GameplayManager.WheelSelectActive) return;
-            if (s_logged++ < 5) CoopLog.Write("NET", "co-op: slow motion " + GameplayManager.SLOW_MO_AMOUNT.ToString("F2") + " (wheel=" + GameplayManager.WheelSelectActive + ") cancelled - the game runs at full speed for everyone");
-            GameplayManager.SLOW_MO_AMOUNT = 1f;
+            __state = false;
+            if (!CoopConfig.Active || GameplayManager.IsMultiplayer || !GameplayManager.WheelSelectActive) return;
+            __state = true; GameplayManager.WheelSelectActive = false;
+            if (s_logged++ < 5) CoopLog.Write("NET", "co-op: weapon wheel open - its slow motion is off in co-op (slow-mo " + GameplayManager.SLOW_MO_AMOUNT.ToString("F2") + "/" + GameplayManager.SLOW_MO_TIMER.ToString("F1") + " s left as the game runs it)");
         }
+        static void Postfix(bool __state) { if (__state) GameplayManager.WheelSelectActive = true; }
     }
 
     [HarmonyPatch(typeof(GameplayManager), "LoadLevel")]
