@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.23-alpha (2026-12-25) - LEAVE SESSION button smaller and higher, UNTESTED build (all players must run 0.10.23-alpha; protocol 37)
+User (0.10.22 test, screenshot): the between-levels LEAVE SESSION button is too large and overlaps the page-up hint and the upgrade list.
+- Button scale 0.6 x 0.6 -> 0.45 wide x 0.5 tall, raised 45 units (UI_BOTTOM-150 -> UI_BOTTOM-195).
+User also reported the load wait (pause) still not working on level 16. The 12-25 logs from both PCs show it ran: host held 15 s
+(07:47:38-07:47:53) with its ship at speed 0.00 and the same position every second, banner drawn on every frame, robots 0 shots; the
+joiner was held from 07:48:18 until it reported playing at 07:48:33 and was released 40 ms later. What the user saw that looked wrong
+is not known yet - no change made to the load wait in this build.
+
 ## 0.10.22-alpha (2026-12-20) - olmod's own update notice hidden, UNTESTED build (all players must run 0.10.22-alpha; protocol 37)
 User: olmod update notifications must be hidden - olcoop ships its own olmod and updating it by hand would break olcoop.
 - olmod asks GitHub for the newest olmod at launch and keeps the answer; its "OLMOD UPDATE AVAILABLE" text and "GET OLMOD" button
