@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.30-alpha (2026-12-25) - time bomb slow motion ends the game's own way, UNTESTED build (all players must run 0.10.30-alpha; protocol 37)
+User (0.10.29 test): stutters "much better". Audio stutters on the host, not every time, when the host fires a time bomb.
+- 0.10.29 [HITCH]: no garbage collection and 0-1 olcoop log lines in any frozen frame (the joiner logged ~600 [DMG] lines in 5 s
+  with no freeze), so neither is the cause. Both PCs froze at the same moments (joiner clock ~40.4 s ahead): host 10:23:57.7-57.9 /
+  joiner 10:24:38.2-38.6, and host 10:24:21.5-22.0 / joiner 10:25:02.2-02.4 - the second in the frame N20 cancelled a time bomb's
+  slow motion (0.59 -> 1). Unproven as the cause.
+- Game code (GameplayManager.Update IL): when SLOW_MO_TIMER runs out the game plays a sound and eases SLOW_MO_AMOUNT back to 1
+  (+0.5/s while the timer is above -1, then +2/s). N20 (0.7.13, meant for the weapon wheel) snapped it to 1 in one frame instead.
+- N20 now only cancels the weapon wheel's slow motion (WheelSelectActive); a time bomb's slow motion ends the stock way on each PC.
+- [HITCH] lines add timeScale and the slow-motion amount/timer.
+
 ## 0.10.29-alpha (2026-12-25) - [HITCH] stutter logger, UNTESTED build (all players must run 0.10.29-alpha; protocol 37)
 User: co-op battles have heavy stutters ("moments of no frames"); average fps is misleading. A host-alone run of the level 15 boss
 fight (0.10.28 log 10:04:47) was "pretty much perfectly smooth" except a moment when the boss died (log: two 139 ms frames, at the

@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.29 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.30 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1458,3 +1458,14 @@ F9 arena start and at the boss's death; every other 5 s window's worst frame 8-3
   previous frame; how many olcoop log lines were written (and the busiest tag); robots added/died; active robots; live projectiles.
 - Why log lines are counted: every olcoop line is a disk write (AutoFlush) plus a Unity Debug.Log; the joiner logs hundreds of
   [DMG] lines a second in the boss fight.
+
+## 0.10.30-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (0.10.29 test): stutters "much better". Audio stutters on the host, not every time, when the host fires a time bomb.
+- 0.10.29 [HITCH]: no garbage collection and 0-1 olcoop log lines in any frozen frame (the joiner logged ~600 [DMG] lines in 5 s
+  with no freeze), so neither is the cause. Both PCs froze at the same moments (joiner clock ~40.4 s ahead): host 10:23:57.7-57.9 /
+  joiner 10:24:38.2-38.6, and host 10:24:21.5-22.0 / joiner 10:25:02.2-02.4 - the second in the frame N20 cancelled a time bomb's
+  slow motion (0.59 -> 1). Unproven as the cause.
+- Game code (GameplayManager.Update IL): when SLOW_MO_TIMER runs out the game plays a sound and eases SLOW_MO_AMOUNT back to 1
+  (+0.5/s while the timer is above -1, then +2/s). N20 (0.7.13, meant for the weapon wheel) snapped it to 1 in one frame instead.
+- N20 now only cancels the weapon wheel's slow motion (WheelSelectActive); a time bomb's slow motion ends the stock way on each PC.
+- [HITCH] lines add timeScale and the slow-motion amount/timer.

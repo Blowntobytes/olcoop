@@ -96,7 +96,8 @@ namespace OlCoop.World
                 CoopLog.Write("HITCH", (dt * 1000f).ToString("F0") + " ms frame; garbage collection " + (gc > s_hGc ? "RAN (" + (gc - s_hGc) + ")" : "no")
                     + "; olcoop log lines " + (lines - s_hLines) + (topN > 0 ? " (most: " + top + " x" + topN + ")" : "")
                     + "; robots added " + Math.Max(0, robots - s_hRobots) + ", died " + Math.Max(0, s_hAlive - alive)
-                    + "; active robots " + active + ", live projectiles " + proj + (s_hitches == 1000 ? " (cap reached, no more [HITCH] lines)" : ""));
+                    + "; active robots " + active + ", live projectiles " + proj
+                    + "; timeScale " + Time.timeScale.ToString("F2") + " slow-mo " + GameplayManager.SLOW_MO_AMOUNT.ToString("F2") + "/" + GameplayManager.SLOW_MO_TIMER.ToString("F1") + " s" + (s_hitches == 1000 ? " (cap reached, no more [HITCH] lines)" : ""));
                 lines = CoopLog.Lines;
             }
             s_hGc = gc; s_hLines = lines; s_hRobots = robots; s_hAlive = alive; CoopLog.TagCounts.Clear();
