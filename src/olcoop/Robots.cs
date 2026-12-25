@@ -696,7 +696,6 @@ namespace OlCoop.Robots
             // host's updates never updates its segment (the AI that does it only runs on the host), so a boss that moves around its
             // arena was culled by a stale segment. Make the game look its segment up from the current position.
             r.m_believed_valid_current_segment = false;
-            BossWatch.Rx(s.id);
             p.lastMode = s.mode;
             ApplyAnim(r, s, p);
         }
@@ -1397,13 +1396,12 @@ namespace OlCoop.Robots
 namespace OlCoop.Robots
 {
     /// 0.10.15: a boss puppet on a joiner is never switched off by the game's relevance culling (it is the one robot that must be seen),
-    /// and every 5 s the joiner logs each boss's visibility state, so an invisible boss shows up in the log with its cause.
+    /// (0.11.0: the test-only boss state log was removed).
     public static class BossWatch
     {
-        static readonly Dictionary<ushort, float> s_rx = new Dictionary<ushort, float>();
-        static float s_next; static int s_lines, s_forced;
-        public static void Rx(ushort id) { s_rx[id] = Time.realtimeSinceStartup; }
-        public static void Reset() { s_rx.Clear(); s_lines = 0; s_lastLine.Clear(); }
+        // 0.11.0: the 5-second boss state log (test-only) removed; keeping the boss switched on stays.
+        static int s_forced;
+        public static void Reset() { }
 
         public static bool KeepOn(Robot r)
         {
@@ -1418,36 +1416,6 @@ namespace OlCoop.Robots
             return true;
         }
 
-        static readonly Dictionary<ushort, string> s_lastLine = new Dictionary<ushort, string>();
-        public static void Tick()
-        {
-            if (Time.realtimeSinceStartup < s_next || s_lines >= 3000) return;
-            s_next = Time.realtimeSinceStartup + 5f;
-            foreach (var kv in CoopRobots.ById)
-            {
-                var r = kv.Value;
-                if (r == null || !r.m_is_boss || !r.alive) continue;
-                // 0.10.25: the 0.10.15 version stopped after 300 lines - on 12-25 that ran out 20 minutes before the boss fight. Now:
-                // a line when anything changes, and every 5 s only while the boss is switched on; host logs its side too.
-                string key = r.gameObject.activeSelf + "|" + r.m_init_hidden + "|" + r.AI_mode;
-                string prev; bool changed = !s_lastLine.TryGetValue(kv.Key, out prev) || prev != key;
-                s_lastLine[kv.Key] = key;
-                if (!changed && !r.gameObject.activeInHierarchy) continue;
-                if (CoopRobots.IsHost)
-                {
-                    CoopLog.Write("BOSS", "host: id=" + kv.Key + " " + r.robot_type + " active=" + r.gameObject.activeSelf + "/" + r.gameObject.activeInHierarchy +
-                        " hidden=" + r.m_init_hidden + " hp=" + r.m_hp.ToString("F0") + " mode=" + r.AI_mode + " pos=" + r.c_transform.position.ToString("F0") + " (sent as " + (!r.m_init_hidden || r.gameObject.activeInHierarchy ? "revealed" : "hidden") + ")");
-                    s_lines++; continue;
-                }
-                int on = 0, all = 0;
-                foreach (var rend in r.gameObject.GetComponentsInChildren<Renderer>(true)) { if (rend is ParticleSystemRenderer) continue; all++; if (rend.enabled && rend.gameObject.activeInHierarchy) on++; }
-                float rx; string age = s_rx.TryGetValue(kv.Key, out rx) ? (Time.realtimeSinceStartup - rx).ToString("F1") + " s ago" : "never";
-                CoopLog.Write("BOSS", "joiner: id=" + kv.Key + " " + r.robot_type + " active=" + r.gameObject.activeSelf + "/" + r.gameObject.activeInHierarchy +
-                    " hidden=" + r.m_init_hidden + " renderers " + on + "/" + all + " cloak=" + r.m_cloaked_robot + " mode=" + r.AI_mode +
-                    " hostUpdate=" + age + " pos=" + r.c_transform.position.ToString("F0") + " seg=" + r.m_current_segment + (r.m_believed_valid_current_segment ? " (trusted)" : ""));
-                s_lines++;
-            }
-        }
     }
 
     [HarmonyPatch(typeof(RobotManager), "ActivateRobot")]
@@ -1458,12 +1426,6 @@ namespace OlCoop.Robots
             if (!CoopRobots.IsJoiner) return true;
             try { return !BossWatch.KeepOn(cur_robot); } catch (Exception ex) { CoopLog.Error("BW1", ex); return true; }
         }
-    }
-
-    [HarmonyPatch(typeof(GameManager), "Update")]
-    static class BW2_Tick
-    {
-        static void Postfix() { try { BossWatch.Tick(); } catch (Exception ex) { CoopLog.Error("BW2", ex); } }
     }
 
     [HarmonyPatch(typeof(GameplayManager), "LoadLevel")]

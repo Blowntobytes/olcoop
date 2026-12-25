@@ -128,4 +128,5 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.30-alpha | 37 | 12-25 | never tested (replaced by 0.10.31) | - | - | time bomb slow-mo not snapped; tag v0.10.30-alpha, build-standalone, dist/olcoop-0.10.30-alpha.zip |
 | 0.10.31-alpha | 37 | 12-25 | time bomb ease-back ok; olmod loadout exception | - | - | no wheel slow-mo in co-op; tag v0.10.31-alpha, build-standalone, dist/olcoop-0.10.31-alpha.zip |
 | 0.10.32-alpha | 37 | 12-25 | olmod check skip ok; opening script not held (race) | - | - | RC: N24 olmod lobby check skipped, F9 off; tag v0.10.32-alpha, build-standalone, dist/olcoop-0.10.32-alpha.zip |
-| 0.10.33-alpha | 37 | 12-25 | untested | - | - | scripts always held from level start; tag v0.10.33-alpha, build-standalone, dist/olcoop-0.10.33-alpha.zip |
+| 0.10.33-alpha | 37 | 12-25 | tested ok (user) | - | - | scripts always held from level start; tag v0.10.33-alpha, build-standalone, dist/olcoop-0.10.33-alpha.zip |
+| 0.11.0-alpha | 37 | 12-25 | PUBLIC RELEASE (0.10.33 minus test-only diagnostics) | - | - | tag v0.11.0-alpha, build-standalone, dist/olcoop-0.11.0-alpha.zip |

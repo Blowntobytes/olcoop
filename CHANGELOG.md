@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.11.0-alpha (2026-12-25) - public release
+Changes since the last public release (0.10.14-alpha). All players must run 0.11.0-alpha (network protocol 37).
+
+### New features
+- **Update check on launch:** olcoop checks GitHub for a newer release when the game starts. If there is one, the main menu shows
+  "OLCOOP UPDATE AVAILABLE" with a button that opens the releases page. Nothing is downloaded for you.
+- **olmod's own update notice is hidden:** olcoop ships its own olmod, and updating olmod by hand would break olcoop.
+- **Wait for all players to load:** when a level starts, everyone is held in place (ships can rotate but not move) and robots are
+  paused, with the banner "WAITING FOR OTHER PLAYERS TO LOAD", until every player is actually in the level (120 s at most).
+- **Level opening scripts wait too:** the opening message and other level-start scripts play once everyone has loaded, so every
+  player hears them. This also works when a player connects while the host's level is still loading.
+- **No weapon-wheel slow motion in co-op:** opening the weapon wheel no longer slows the game down.
+
+### Bug fixes
+- Level 15 boss (alien boss) was invisible and couldn't be damaged for joined players.
+- The waiting banner was missing on the upgrade screen before the campaign's last level (level 16).
+- After dying and spectating, the HUD and menus could stay in the wrong place for the rest of the session (seen as mirrored story
+  text in the final cutscene for VR players).
+- Time bomb slow motion now eases back to full speed the game's normal way instead of jumping in one frame (stutter at its end).
+- An olmod online-lobby check threw an error on the host each time a player's loadout arrived, which could drop other network
+  messages arriving with it. It's skipped in co-op.
+- The LEAVE SESSION button between levels is smaller and no longer overlaps the upgrade list.
+- Internal: test-only diagnostics removed (F9 boss warp, [PERF]/[HITCH]/[SMOOTH]/[BOSS] periodic logging).
+
 ## 0.10.33-alpha (2026-12-25) - opening script waits for a joiner who connected during the host's level load, UNTESTED build (all players must run 0.10.33-alpha; protocol 37)
 User (0.10.32 test): entering level 15 the opening script did not wait for the other player.
 - 11:19 host log, 2nd session: host level start 11:21:05.643, joiner's connection verified 05.742, opening script (ScriptCommMessage
