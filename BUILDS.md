@@ -126,4 +126,5 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.28-alpha | 37 | 12-25 | live-projectile count ok; host-alone fight smooth | - | - | [PERF] live projectile count; tag v0.10.28-alpha, build-standalone, dist/olcoop-0.10.28-alpha.zip |
 | 0.10.29-alpha | 37 | 12-25 | stutters much better; freezes at time bomb slow-mo | - | - | [HITCH] stutter logger; tag v0.10.29-alpha, build-standalone, dist/olcoop-0.10.29-alpha.zip |
 | 0.10.30-alpha | 37 | 12-25 | never tested (replaced by 0.10.31) | - | - | time bomb slow-mo not snapped; tag v0.10.30-alpha, build-standalone, dist/olcoop-0.10.30-alpha.zip |
-| 0.10.31-alpha | 37 | 12-25 | untested | - | - | no wheel slow-mo in co-op; tag v0.10.31-alpha, build-standalone, dist/olcoop-0.10.31-alpha.zip |
+| 0.10.31-alpha | 37 | 12-25 | time bomb ease-back ok; olmod loadout exception | - | - | no wheel slow-mo in co-op; tag v0.10.31-alpha, build-standalone, dist/olcoop-0.10.31-alpha.zip |
+| 0.10.32-alpha | 37 | 12-25 | untested | - | - | RC: N24 olmod lobby check skipped, F9 off; tag v0.10.32-alpha, build-standalone, dist/olcoop-0.10.32-alpha.zip |

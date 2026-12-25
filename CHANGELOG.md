@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.32-alpha (2026-12-25) - release candidate: olmod lobby check skipped, F9 off, UNTESTED build (all players must run 0.10.32-alpha; protocol 37)
+User: check the 11:00 session (0.10.31, level 15, F9 boss fight, team wipe and restart) thoroughly for a public release candidate.
+- Host "[ERROR] steam server receive: KeyNotFoundException" each time a joiner's loadout arrived (11:03:17, 11:09:12), thrown by
+  olmod's MPTweaksOnLoadoutDataMessage.Postfix -> ClientModifiersValid (m_player_loadout_data[conn] with no entry). That postfix is
+  online-lobby validation (can disconnect the sender) and the exception stopped UNET reading the rest of that packet. N24 skips it
+  in co-op. Log: "[NET] co-op: skipped olmod's online-lobby loadout check".
+- F9 boss warp disabled (TestBossWarp.Enabled = false) for the public release; the code stays for testing.
+- Confirmed in the logs: 0.10.31 time bomb slow motion now eases back (timeScale 0.56, slow-mo 0.57/0.0 one dump after the timer
+  ran out); boss visible/damageable for the joiner; team wipe restart reloads both PCs. The weapon wheel was not opened (no log).
+- Still open (not fixed): freezes of 100-217 ms on both PCs at the same moments, no GC/logging/slow motion involved, near ship
+  deaths; joiner kill counter 1 behind the host's after a robot died while hidden on the joiner (id=14, visible=False); UNET
+  "host id" warnings ~4/s in both unity.logs; olmod ship smoothing NullReferenceException once per joiner spawn (suppressed).
+
 ## 0.10.31-alpha (2026-12-25) - no weapon wheel slow motion in co-op, UNTESTED build (replaces untested 0.10.30; all players must run 0.10.31-alpha; protocol 37)
 User: the weapon wheel slow motion should not be in place during co-op sessions.
 - Game code: GameplayManager.Update reads WheelSelectActive once, only to choose the wheel's 0.16667 slow motion; that branch also

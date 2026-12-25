@@ -242,6 +242,26 @@ namespace OlCoop.Net
         }
     }
 
+    /// N24 (0.10.32, 12-25 11:00 run: "[ERROR] steam server receive: KeyNotFoundException" on the host every time a joiner's
+    /// loadout arrived - 11:03:17 and 11:09:12): olmod's MPTweaksOnLoadoutDataMessage.Postfix (on Server.OnLoadoutDataMessage) is
+    /// online-lobby validation - "requires OLMod", disabled modifiers, classic spawns - and can disconnect the sender. In co-op its
+    /// ClientModifiersValid reads NetworkMatch.m_player_loadout_data[conn] (get_Item, no check) for a conn that has no entry, and the
+    /// exception escaped into UNET's HandleReader, which stops reading the rest of that packet. None of its checks apply to co-op.
+    [HarmonyLib.HarmonyPatch]
+    static class N24_NoOlmodLobbyLoadoutCheck
+    {
+        public const string OlmodTarget = "GameMod.MPTweaksOnLoadoutDataMessage:Postfix";
+        static int s_logged;
+        static bool Prepare() { return HarmonyLib.AccessTools.TypeByName("GameMod.MPTweaksOnLoadoutDataMessage") != null; }
+        static System.Reflection.MethodBase TargetMethod() { return HarmonyLib.AccessTools.Method(HarmonyLib.AccessTools.TypeByName("GameMod.MPTweaksOnLoadoutDataMessage"), "Postfix"); }
+        static bool Prefix()
+        {
+            if (!CoopConfig.Active || Overload.GameplayManager.IsMultiplayer) return true;
+            if (s_logged++ < 3) CoopLog.Write("NET", "co-op: skipped olmod's online-lobby loadout check (not used in co-op)");
+            return false;
+        }
+    }
+
     /// N23 (0.10.4, user: another player's Thunderbolt sounds like your own): Projectile.Fire plays the Thunderbolt fire sound 2D when
     /// `flag` is set, and flag = "owner is the local player" only while IsMultiplayerActive - which F7 turns off around Fire, so every
     /// player's Thunderbolt played at our ears. Play other players' Thunderbolt at the muzzle (PlayCuePos), our own stays 2D.

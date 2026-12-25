@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.31 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.32 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1480,3 +1480,16 @@ User: the weapon wheel slow motion should not be in place during co-op sessions.
   co-op, and a time bomb's slow motion counts down and eases back the stock way, wheel open or not. Log: "[NET] co-op: weapon wheel
   open - its slow motion is off in co-op" (first 5).
 - Keeps 0.10.30's [HITCH] timeScale/slow-motion fields.
+
+## 0.10.32-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User: check the 11:00 session (0.10.31, level 15, F9 boss fight, team wipe and restart) thoroughly for a public release candidate.
+- Host "[ERROR] steam server receive: KeyNotFoundException" each time a joiner's loadout arrived (11:03:17, 11:09:12), thrown by
+  olmod's MPTweaksOnLoadoutDataMessage.Postfix -> ClientModifiersValid (m_player_loadout_data[conn] with no entry). That postfix is
+  online-lobby validation (can disconnect the sender) and the exception stopped UNET reading the rest of that packet. N24 skips it
+  in co-op. Log: "[NET] co-op: skipped olmod's online-lobby loadout check".
+- F9 boss warp disabled (TestBossWarp.Enabled = false) for the public release; the code stays for testing.
+- Confirmed in the logs: 0.10.31 time bomb slow motion now eases back (timeScale 0.56, slow-mo 0.57/0.0 one dump after the timer
+  ran out); boss visible/damageable for the joiner; team wipe restart reloads both PCs. The weapon wheel was not opened (no log).
+- Still open (not fixed): freezes of 100-217 ms on both PCs at the same moments, no GC/logging/slow motion involved, near ship
+  deaths; joiner kill counter 1 behind the host's after a robot died while hidden on the joiner (id=14, visible=False); UNET
+  "host id" warnings ~4/s in both unity.logs; olmod ship smoothing NullReferenceException once per joiner spawn (suppressed).

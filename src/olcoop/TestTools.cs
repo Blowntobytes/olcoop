@@ -12,9 +12,11 @@ namespace OlCoop.World
     /// the map teleport). The boss fight still starts the normal way - fly into the arena if the lockdown hasn't started.
     public static class TestBossWarp
     {
+        /// 0.10.32: off for the public release candidate (user rule: the F9 test warp must not ship enabled). Set true to test again.
+        public static readonly bool Enabled = false;
         public static void Tick()
         {
-            if (!Input.GetKeyDown(KeyCode.F9)) return;
+            if (!Enabled || !Input.GetKeyDown(KeyCode.F9)) return;
             if (!CoopConfig.IsHost || GameplayManager.m_gameplay_state != GameplayState.PLAYING) return;
             var me = GameManager.m_player_ship;
             if (me == null || (bool)me.m_dead || (bool)me.m_dying) return;
