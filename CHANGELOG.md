@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.10.26-alpha (2026-12-25) - F9 test warp to the boss; frame-rate and joiner-controls diagnostics, UNTESTED build (all players must run 0.10.26-alpha; protocol 37)
+User: add a testing key to get to the boss quickly; severe frame-rate loss in some areas of level 15 (maybe effects from many
+enemies); the joiner's ship still looks jittery.
+- TESTING ONLY: host presses F9 during a level -> the host's ship goes to a free spot near the level's boss (facing it) and every
+  joiner is placed next to the host. HUD says "TEST: WARPED TO THE BOSS"; log line "[TEST] F9 boss warp ...". If the boss fight
+  hasn't started, fly into the arena. Does nothing for joiners or in levels without a boss.
+- Frame rate (12-25 host log): the host's frame rate fell from ~250 to 70-100 fps at 08:26:50-08:27:15, during the heaviest fight of
+  the level (robot updates sent doubled to ~1000 per 5 s, 72-115 robot shots per 5 s). That timing fits "many enemies", but what in
+  the fight costs the frames (effects, robots, shots, lights) is NOT known. New "[PERF]" line every 5 s on every PC: average fps,
+  worst single frame, active robots, live projectiles.
+- Joiner jitter: new on the host, in the same [PERF] line, per joiner: control messages received per second and the shortest/
+  longest gap between them (the host moves a joiner's ship from those). Uneven gaps would show the cause is on the network/input side.
+- Includes 0.10.25's boss visibility fix.
+
 ## 0.10.25-alpha (2026-12-25) - level 15 boss visible and hittable for joiners, UNTESTED build (all players must run 0.10.25-alpha; protocol 37)
 User (12-25): the level 15 boss is still invisible and can't be destroyed by joined players.
 What the 12-25 logs prove (host + joiner, 0.10.24):

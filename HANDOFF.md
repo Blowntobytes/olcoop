@@ -15,8 +15,8 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.25 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
-- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 362 patches, 0 problems, 0.10.22;
+  `VERSION` ("0.10.26 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+- Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
   Bug fixes overwrite the current phase folder with a bumped version. Never create per-fix folders. New phase = new folder, announced.
@@ -1411,3 +1411,18 @@ Fix:
 - [BOSS] lines now on both PCs: one when the boss changes state, then every 5 s while it is out; no 300-line cut-off.
 - Code: Robots.cs Capture (F_REVEALED if active), ApplyFields else-branch force-on, BossWatch.Tick host+joiner, change-or-active logging, cap 3000.
 - Not proven: WHY the host boss kept m_init_hidden while active (RevealRobot clears it; something else switched it on). The fix does not depend on it.
+
+## 0.10.26-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User: add a testing key to get to the boss quickly; severe frame-rate loss in some areas of level 15 (maybe effects from many
+enemies); the joiner's ship still looks jittery.
+- TESTING ONLY: host presses F9 during a level -> the host's ship goes to a free spot near the level's boss (facing it) and every
+  joiner is placed next to the host. HUD says "TEST: WARPED TO THE BOSS"; log line "[TEST] F9 boss warp ...". If the boss fight
+  hasn't started, fly into the arena. Does nothing for joiners or in levels without a boss.
+- Frame rate (12-25 host log): the host's frame rate fell from ~250 to 70-100 fps at 08:26:50-08:27:15, during the heaviest fight of
+  the level (robot updates sent doubled to ~1000 per 5 s, 72-115 robot shots per 5 s). That timing fits "many enemies", but what in
+  the fight costs the frames (effects, robots, shots, lights) is NOT known. New "[PERF]" line every 5 s on every PC: average fps,
+  worst single frame, active robots, live projectiles.
+- Joiner jitter: new on the host, in the same [PERF] line, per joiner: control messages received per second and the shortest/
+  longest gap between them (the host moves a joiner's ship from those). Uneven gaps would show the cause is on the network/input side.
+- Includes 0.10.25's boss visibility fix.
+- Code: TestTools.cs (TestBossWarp F9, PerfDiag; PD1 prefix Server.OnPlayerInputToServer; TT1 GameManager.Update). Remove/disable F9 before a public release.

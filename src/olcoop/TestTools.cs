@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using Overload;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace OlCoop.World
+{
+    /// 0.10.26 TESTING ONLY (user: "add that key please, just for testing"). Host presses F9 in a level with a boss: the host's ship is
+    /// put at a free spot near the boss (same free-spot search as joiner spawns), then every joiner is put next to the host (same as
+    /// the map teleport). The boss fight still starts the normal way - fly into the arena if the lockdown hasn't started.
+    public static class TestBossWarp
+    {
+        public static void Tick()
+        {
+            if (!Input.GetKeyDown(KeyCode.F9)) return;
+            if (!CoopConfig.IsHost || GameplayManager.m_gameplay_state != GameplayState.PLAYING) return;
+            var me = GameManager.m_player_ship;
+            if (me == null || (bool)me.m_dead || (bool)me.m_dying) return;
+            Robot boss = null;
+            foreach (var r in RobotManager.m_master_robot_list) if (r != null && r.m_is_boss && r.alive && !r.m_dying) { boss = r; break; }
+            if (boss == null) foreach (var r in Resources.FindObjectsOfTypeAll<Robot>()) if (r != null && r.m_is_boss && r.alive && r.gameObject.scene.isLoaded) { boss = r; break; }
+            if (boss == null) { CoopLog.Write("TEST", "F9 boss warp: no boss in this level"); GameplayManager.AddHUDMessage("TEST: NO BOSS IN THIS LEVEL", -1, true); return; }
+            var target = boss.c_transform.position;
+            var sp = new LevelData.SpawnPoint(target, me.c_transform.rotation, 0);
+            Session.CoopHost.IgnoreShip = me;
+            bool ok;
+            try { ok = Session.CoopHost.TryAroundPublic("boss", target, me.c_transform.rotation, 0, ref sp); }
+            finally { Session.CoopHost.IgnoreShip = null; }
+            if (!ok) { CoopLog.Write("TEST", "F9 boss warp: no free spot near the boss at " + target.ToString("F0")); GameplayManager.AddHUDMessage("TEST: NO FREE SPOT NEAR THE BOSS", -1, true); return; }
+            var look = target - sp.position;
+            var rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : sp.orientation;
+            CoopFlow.MoveShip(me, sp.position, rot);
+            int moved = 0;
+            foreach (var p in Overload.NetworkManager.m_Players)
+                if (p != null && !p.isLocalPlayer && p.c_player_ship != null && CoopFlow.HostTeleportNextTo(p.c_player_ship, me)) moved++;
+            CoopLog.Write("TEST", "F9 boss warp: host moved near " + boss.robot_type + " (boss at " + target.ToString("F0") + ", hidden=" + boss.m_init_hidden + ") to " + sp.position.ToString("F1") + "; " + moved + " joiner(s) moved next to the host");
+            GameplayManager.AddHUDMessage("TEST: WARPED TO THE BOSS", -1, true);
+        }
+    }
+
+    /// 0.10.26 diagnostics (user: severe frame-rate loss in parts of level 15; joiner's ship still jittery on the host).
+    /// Every 5 s on every PC: average fps, worst single frame, active robots, live projectiles. Host also logs, per joiner, how many
+    /// control messages arrived and the shortest/longest gap between them (the host moves a joiner's ship from those).
+    public static class PerfDiag
+    {
+        static int s_frames; static float s_worst, s_next = -1f, s_start;
+        static readonly Dictionary<int, float> s_lastIn = new Dictionary<int, float>();
+        static readonly Dictionary<int, int> s_count = new Dictionary<int, int>();
+        static readonly Dictionary<int, float> s_gapMin = new Dictionary<int, float>(), s_gapMax = new Dictionary<int, float>();
+
+        public static void OnInput(NetworkMessage msg)
+        {
+            if (msg == null || msg.conn == null) return;
+            int id = msg.conn.connectionId; float now = Time.realtimeSinceStartup, last;
+            if (s_lastIn.TryGetValue(id, out last))
+            {
+                float g = now - last; float mn, mx;
+                if (!s_gapMin.TryGetValue(id, out mn) || g < mn) s_gapMin[id] = g;
+                if (!s_gapMax.TryGetValue(id, out mx) || g > mx) s_gapMax[id] = g;
+            }
+            s_lastIn[id] = now; int c; s_count.TryGetValue(id, out c); s_count[id] = c + 1;
+        }
+
+        public static void Tick()
+        {
+            if (!CoopConfig.Active || GameplayManager.m_gameplay_state != GameplayState.PLAYING) { s_next = -1f; return; }
+            float now = Time.realtimeSinceStartup;
+            if (s_next < 0f) { s_next = now + 5f; s_start = now; s_frames = 0; s_worst = 0f; return; }
+            s_frames++; if (Time.unscaledDeltaTime > s_worst) s_worst = Time.unscaledDeltaTime;
+            if (now < s_next) return;
+            int active = 0; foreach (var r in RobotManager.m_master_robot_list) if (r != null && r.alive && r.gameObject.activeInHierarchy) active++;
+            int proj = 0; if (ProjectileManager.proj_list != null) foreach (var l in ProjectileManager.proj_list) if (l != null) proj += l.Count;
+            string line = "this PC: fps avg " + (s_frames / (now - s_start)).ToString("F0") + ", worst frame " + (s_worst * 1000f).ToString("F0") + " ms, active robots " + active + ", projectiles " + proj;
+            if (CoopConfig.IsHost)
+                foreach (var kv in s_count)
+                {
+                    float mn, mx; s_gapMin.TryGetValue(kv.Key, out mn); s_gapMax.TryGetValue(kv.Key, out mx);
+                    line += "; conn " + kv.Key + " controls in " + kv.Value + " (" + (kv.Value / 5f).ToString("F0") + "/s) gap " + (mn * 1000f).ToString("F0") + "-" + (mx * 1000f).ToString("F0") + " ms";
+                }
+            CoopLog.Write("PERF", line);
+            s_next = now + 5f; s_start = now; s_frames = 0; s_worst = 0f; s_count.Clear(); s_gapMin.Clear(); s_gapMax.Clear();
+        }
+    }
+
+    [HarmonyPatch(typeof(Server), "OnPlayerInputToServer")]
+    static class PD1_Input { static void Prefix(NetworkMessage msg) { try { PerfDiag.OnInput(msg); } catch { } } }
+
+    [HarmonyPatch(typeof(GameManager), "Update")]
+    static class TT1_Tick
+    {
+        static void Postfix()
+        {
+            try { TestBossWarp.Tick(); } catch (Exception ex) { CoopLog.Error("TT1", ex); }
+            try { PerfDiag.Tick(); } catch (Exception ex) { CoopLog.Error("PD2", ex); }
+        }
+    }
+}
