@@ -78,12 +78,37 @@ namespace OlCoop.World
             s_lastIn[id] = now; int c; s_count.TryGetValue(id, out c); s_count[id] = c + 1;
         }
 
+        // 0.10.29 (user: heavy stutters with moments of no frames in co-op battles; solo hosting was smooth except at the boss's death).
+        // Every frame over 50 ms gets a [HITCH] line covering the work since the previous frame's check: whether the garbage collector
+        // ran, how many olcoop log lines were written (and the busiest tag), robots that appeared or died, active robots, live shots.
+        static int s_hGc = -1, s_hLines, s_hRobots, s_hAlive, s_hitches;
+        static void HitchCheck()
+        {
+            int gc = GC.CollectionCount(0), lines = CoopLog.Lines, robots = RobotManager.m_master_robot_list.Count, alive = 0, active = 0;
+            foreach (var r in RobotManager.m_master_robot_list) if (r != null && r.alive) { alive++; if (r.gameObject.activeInHierarchy) active++; }
+            float dt = Time.unscaledDeltaTime;
+            if (s_hGc >= 0 && dt > 0.05f && s_hitches < 1000)
+            {
+                s_hitches++;
+                string top = "-"; int topN = 0;
+                foreach (var kv in CoopLog.TagCounts) if (kv.Value > topN) { topN = kv.Value; top = kv.Key; }
+                int proj = 0; if (ProjectileManager.proj_list != null) foreach (var l in ProjectileManager.proj_list) if (l != null) foreach (var e in l) if (e != null && e.m_alive) proj++;
+                CoopLog.Write("HITCH", (dt * 1000f).ToString("F0") + " ms frame; garbage collection " + (gc > s_hGc ? "RAN (" + (gc - s_hGc) + ")" : "no")
+                    + "; olcoop log lines " + (lines - s_hLines) + (topN > 0 ? " (most: " + top + " x" + topN + ")" : "")
+                    + "; robots added " + Math.Max(0, robots - s_hRobots) + ", died " + Math.Max(0, s_hAlive - alive)
+                    + "; active robots " + active + ", live projectiles " + proj + (s_hitches == 1000 ? " (cap reached, no more [HITCH] lines)" : ""));
+                lines = CoopLog.Lines;
+            }
+            s_hGc = gc; s_hLines = lines; s_hRobots = robots; s_hAlive = alive; CoopLog.TagCounts.Clear();
+        }
+
         public static void Tick()
         {
             if (!CoopConfig.Active || GameplayManager.m_gameplay_state != GameplayState.PLAYING) { s_next = -1f; return; }
             float now = Time.realtimeSinceStartup;
             if (s_next < 0f) { s_next = now + 5f; s_start = now; s_frames = 0; s_worst = 0f; return; }
             s_frames++; if (Time.unscaledDeltaTime > s_worst) s_worst = Time.unscaledDeltaTime;
+            HitchCheck();
             if (now < s_next) return;
             int active = 0; foreach (var r in RobotManager.m_master_robot_list) if (r != null && r.alive && r.gameObject.activeInHierarchy) active++;
             // 0.10.28: proj_list is a reuse pool (ProjectileManager.FindNextProj reuses entries whose m_alive is false), so its size only ever

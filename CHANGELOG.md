@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.29-alpha (2026-12-25) - [HITCH] stutter logger, UNTESTED build (all players must run 0.10.29-alpha; protocol 37)
+User: co-op battles have heavy stutters ("moments of no frames"); average fps is misleading. A host-alone run of the level 15 boss
+fight (0.10.28 log 10:04:47) was "pretty much perfectly smooth" except a moment when the boss died (log: two 139 ms frames, at the
+F9 arena start and at the boss's death; every other 5 s window's worst frame 8-33 ms). With a joiner: host 252/148/130 ms, joiner
+156-228 ms. Cause unproven.
+- [HITCH] (every PC, co-op PLAYING, cap 1000): each frame over 50 ms logs its length; whether the garbage collector ran since the
+  previous frame; how many olcoop log lines were written (and the busiest tag); robots added/died; active robots; live projectiles.
+- Why log lines are counted: every olcoop line is a disk write (AutoFlush) plus a Unity Debug.Log; the joiner logs hundreds of
+  [DMG] lines a second in the boss fight.
+
 ## 0.10.28-alpha (2026-12-25) - [PERF] counts live projectiles, UNTESTED build (all players must run 0.10.28-alpha; protocol 37)
 User (0.10.27 test): the level 15 boss is now visible and destroyable for the joiner (0.10.25 fix confirmed: joiner "revealed id=0 (BOSS
 BOSS3)", "[BOSS] joiner: ... active=True hidden=False renderers 28/28", boss killed by the joiner). Frame rate is very bad in battles.

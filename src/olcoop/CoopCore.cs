@@ -174,12 +174,17 @@ namespace OlCoop
             }
         }
 
+        public static int Lines;
+        public static readonly System.Collections.Generic.Dictionary<string, int> TagCounts = new System.Collections.Generic.Dictionary<string, int>();
+
         public static void Write(string tag, string msg)
         {
             CoopConfig.EnsureInit();
             if (!CoopConfig.LoggingEnabled) return;
             try
             {
+                // 0.10.29: counted for the [HITCH] stutter logger (each line is a disk write plus a Unity Debug.Log).
+                Lines++; int c; TagCounts.TryGetValue(tag, out c); TagCounts[tag] = c + 1;
                 string line = DateTime.Now.ToString("HH:mm:ss.fff") + " [" + tag + "] " + msg;
                 if (s_writer != null) s_writer.WriteLine(line);
                 Debug.Log("[olcoop] " + line);

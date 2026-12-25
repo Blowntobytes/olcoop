@@ -123,4 +123,5 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.25-alpha | 37 | 12-25 | untested | - | - | boss: F_REVEALED when active on host; joiner forces hidden/boss copies on when host F_ACTIVE; [BOSS] both sides uncapped; tag v0.10.25-alpha, build-standalone, dist/olcoop-0.10.25-alpha.zip |
 | 0.10.26-alpha | 37 | 12-25 | F9 warp ok, boss not started; ships smooth | - | - | F9 test boss warp (host); [PERF] fps/robots/projectiles + host joiner-controls timing; tag v0.10.26-alpha, build-standalone, dist/olcoop-0.10.26-alpha.zip |
 | 0.10.27-alpha | 37 | 12-25 | boss visible+killable for joiner; F9 fight ok | - | - | F9 also runs ScriptLockdownBoss; tag v0.10.27-alpha, build-standalone, dist/olcoop-0.10.27-alpha.zip |
-| 0.10.28-alpha | 37 | 12-25 | untested | - | - | [PERF] live projectile count; tag v0.10.28-alpha, build-standalone, dist/olcoop-0.10.28-alpha.zip |
+| 0.10.28-alpha | 37 | 12-25 | live-projectile count ok; host-alone fight smooth | - | - | [PERF] live projectile count; tag v0.10.28-alpha, build-standalone, dist/olcoop-0.10.28-alpha.zip |
+| 0.10.29-alpha | 37 | 12-25 | untested | - | - | [HITCH] stutter logger; tag v0.10.29-alpha, build-standalone, dist/olcoop-0.10.29-alpha.zip |

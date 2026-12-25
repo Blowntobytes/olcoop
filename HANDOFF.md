@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.28 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.29 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1448,3 +1448,13 @@ BOSS3)", "[BOSS] joiner: ... active=True hidden=False renderers 28/28", boss kil
 - Joiner unity.log: "host id {0} has been already deleted" 6 times a second for the whole session (1157 lines), not tied to the
   fight. Not investigated yet.
 - F9 test warp + ScriptLockdownBoss worked as intended (fight started).
+
+## 0.10.29-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User: co-op battles have heavy stutters ("moments of no frames"); average fps is misleading. A host-alone run of the level 15 boss
+fight (0.10.28 log 10:04:47) was "pretty much perfectly smooth" except a moment when the boss died (log: two 139 ms frames, at the
+F9 arena start and at the boss's death; every other 5 s window's worst frame 8-33 ms). With a joiner: host 252/148/130 ms, joiner
+156-228 ms. Cause unproven.
+- [HITCH] (every PC, co-op PLAYING, cap 1000): each frame over 50 ms logs its length; whether the garbage collector ran since the
+  previous frame; how many olcoop log lines were written (and the busiest tag); robots added/died; active robots; live projectiles.
+- Why log lines are counted: every olcoop line is a disk write (AutoFlush) plus a Unity Debug.Log; the joiner logs hundreds of
+  [DMG] lines a second in the boss fight.
