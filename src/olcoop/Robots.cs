@@ -453,7 +453,12 @@ namespace OlCoop.Robots
             if (r.m_cloaked_robot) s.flags |= RState.F_CLOAK;
             if (r.m_headlight_on) s.flags |= RState.F_HEADLIGHT;
             if (r.m_stasis) s.flags |= RState.F_STASIS;
-            if (!r.m_init_hidden) s.flags |= RState.F_REVEALED;
+            // 0.10.25 (user, 12-25: level 15 boss still invisible and unhittable for the joiner). The 12-25 logs: during the fight the
+            // host streamed the boss (tx ~19 entries/s, only robot active), the joiner received them (rx matched, unknownId=0), but the
+            // joiner never logged "revealed id=0" - so the host's boss had m_init_hidden still set while it was out and fighting, and
+            // F_REVEALED was never sent; the joiner kept its copy switched off (spawned hidden), so it was invisible and could not be
+            // hit, while its shots (sent separately) still landed. A robot that is switched on here is visible here: send it as revealed.
+            if (!r.m_init_hidden || r.gameObject.activeInHierarchy) s.flags |= RState.F_REVEALED;
             var an = RobotJoinNet.f_anim != null ? RobotJoinNet.f_anim.GetValue(r) as Animator : null;
             if (an != null && an.isActiveAndEnabled)
             {
@@ -665,6 +670,7 @@ namespace OlCoop.Robots
             }
         }
 
+        static int s_forceon_logs;
         static void ApplyFields(Robot r, RState s, Puppet p)
         {
             if (r.m_dying || !r.alive) return;
@@ -675,7 +681,14 @@ namespace OlCoop.Robots
             r.m_dmg_flash = Mathf.Max(r.m_dmg_flash, s.dmgFlash / 100f);
             r.m_cloaked_robot = (s.flags & RState.F_CLOAK) != 0;
             r.m_headlight_on = (s.flags & RState.F_HEADLIGHT) != 0;
-            if ((s.flags & RState.F_REVEALED) != 0 && r.m_init_hidden) { r.RevealRobot(); CoopLog.Write("RSYNC", "revealed id=" + s.id); }
+            if ((s.flags & RState.F_REVEALED) != 0 && r.m_init_hidden) { r.RevealRobot(); CoopLog.Write("RSYNC", "revealed id=" + s.id + (r.m_is_boss ? " (BOSS " + r.robot_type + ")" : "")); }
+            // 0.10.25: the host has it switched on, so it is visible there - never leave our copy switched off (covers a host older
+            // than 0.10.25 too, which did not set F_REVEALED for an active-but-flagged-hidden boss).
+            else if ((s.flags & RState.F_ACTIVE) != 0 && !r.gameObject.activeSelf && (r.m_init_hidden || r.m_is_boss))
+            {
+                r.m_init_hidden = false; r.gameObject.SetActive(true);
+                if (r.m_is_boss || s_forceon_logs++ < 40) CoopLog.Write("RSYNC", "joiner: robot id=" + s.id + " " + r.robot_type + (r.m_is_boss ? " (BOSS)" : "") + " is switched on at the host but was off here; switched on");
+            }
             CheckVisible(r, s);
             // 0.10.15 (user, 12-09: the alien boss was invisible for both joiners, only the host saw it; the joiner's copy of BOSS3 died
             // with visible=False). RobotManager.ActivateRobot switches off any robot outside the joiner's "relevant" segments, and
@@ -1390,7 +1403,7 @@ namespace OlCoop.Robots
         static readonly Dictionary<ushort, float> s_rx = new Dictionary<ushort, float>();
         static float s_next; static int s_lines, s_forced;
         public static void Rx(ushort id) { s_rx[id] = Time.realtimeSinceStartup; }
-        public static void Reset() { s_rx.Clear(); s_lines = 0; }
+        public static void Reset() { s_rx.Clear(); s_lines = 0; s_lastLine.Clear(); }
 
         public static bool KeepOn(Robot r)
         {
@@ -1405,14 +1418,27 @@ namespace OlCoop.Robots
             return true;
         }
 
+        static readonly Dictionary<ushort, string> s_lastLine = new Dictionary<ushort, string>();
         public static void Tick()
         {
-            if (!CoopRobots.IsJoiner || Time.realtimeSinceStartup < s_next || s_lines >= 300) return;
+            if (Time.realtimeSinceStartup < s_next || s_lines >= 3000) return;
             s_next = Time.realtimeSinceStartup + 5f;
             foreach (var kv in CoopRobots.ById)
             {
                 var r = kv.Value;
                 if (r == null || !r.m_is_boss || !r.alive) continue;
+                // 0.10.25: the 0.10.15 version stopped after 300 lines - on 12-25 that ran out 20 minutes before the boss fight. Now:
+                // a line when anything changes, and every 5 s only while the boss is switched on; host logs its side too.
+                string key = r.gameObject.activeSelf + "|" + r.m_init_hidden + "|" + r.AI_mode;
+                string prev; bool changed = !s_lastLine.TryGetValue(kv.Key, out prev) || prev != key;
+                s_lastLine[kv.Key] = key;
+                if (!changed && !r.gameObject.activeInHierarchy) continue;
+                if (CoopRobots.IsHost)
+                {
+                    CoopLog.Write("BOSS", "host: id=" + kv.Key + " " + r.robot_type + " active=" + r.gameObject.activeSelf + "/" + r.gameObject.activeInHierarchy +
+                        " hidden=" + r.m_init_hidden + " hp=" + r.m_hp.ToString("F0") + " mode=" + r.AI_mode + " pos=" + r.c_transform.position.ToString("F0") + " (sent as " + (!r.m_init_hidden || r.gameObject.activeInHierarchy ? "revealed" : "hidden") + ")");
+                    s_lines++; continue;
+                }
                 int on = 0, all = 0;
                 foreach (var rend in r.gameObject.GetComponentsInChildren<Renderer>(true)) { if (rend is ParticleSystemRenderer) continue; all++; if (rend.enabled && rend.gameObject.activeInHierarchy) on++; }
                 float rx; string age = s_rx.TryGetValue(kv.Key, out rx) ? (Time.realtimeSinceStartup - rx).ToString("F1") + " s ago" : "never";

@@ -120,3 +120,4 @@ Targets unless noted: Overload 1.1.1886, olmod 0.5.14.
 | 0.10.22-alpha | 37 | 12-20 | untested | - | - | olmod update notice hidden (UC4 set_LatestKnownVersion); tag v0.10.22-alpha, build-standalone, dist/olcoop-0.10.22-alpha.zip |
 | 0.10.23-alpha | 37 | 12-25 | untested | - | - | LEAVE SESSION button 0.45x0.5 at UI_BOTTOM-195; tag v0.10.23-alpha, build-standalone, dist/olcoop-0.10.23-alpha.zip |
 | 0.10.24-alpha | 37 | 12-25 | untested | - | - | level scripts held on the host until the load wait ends; tag v0.10.24-alpha, build-standalone, dist/olcoop-0.10.24-alpha.zip |
+| 0.10.25-alpha | 37 | 12-25 | untested | - | - | boss: F_REVEALED when active on host; joiner forces hidden/boss copies on when host F_ACTIVE; [BOSS] both sides uncapped; tag v0.10.25-alpha, build-standalone, dist/olcoop-0.10.25-alpha.zip |

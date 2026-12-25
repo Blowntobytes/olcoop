@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.24 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.25 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 362 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1392,3 +1392,22 @@ loaded, so every player hears it.
   run straight away; if the wait gives up after 120 s they run then.
 - Includes 0.10.23 (smaller, higher LEAVE SESSION button).
 - Code: WorldSync.cs W1 prefix -> LoadWait.DeferScript (host); LoadWait.RunDeferred replays via reflection ActivateScriptLink with s_replaying so W1 postfix broadcasts normally. Defer starts at StartLevel when a verified joiner is connected; ends on release, on "no one loading", or is dropped on DoneLevel.
+
+## 0.10.25-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (12-25): the level 15 boss is still invisible and can't be destroyed by joined players.
+What the 12-25 logs prove (host + joiner, 0.10.24):
+- The joiner's copy of the boss (id 0, BOSS3) was created hidden (the boss starts hidden in the level) and stayed switched off the
+  whole level: "active=False/False hidden=True renderers 0/28".
+- During the fight the host did stream the boss: host "tx entries=93" per 5 s (one robot at 20/s) and the joiner received the same
+  ("rx entries=93", unknownId=0), and robot 0's shots reached the joiner. But the joiner never logged "revealed id=0".
+- That line is written every time the host's update says "revealed". So the host's updates never said "revealed": the host's boss
+  was out and fighting while still carrying the game's "starts hidden" flag, and olcoop only marked a robot revealed by that flag.
+  The joiner therefore kept its copy switched off: invisible, nothing to hit, but its shots (sent separately) still landed.
+- 0.10.15's [BOSS] lines would have shown this, but they stopped after 300 lines - 20 minutes before the boss fight.
+Fix:
+- Host: a robot that is switched on at the host is sent as revealed, whatever its "starts hidden" flag says.
+- Joiner: if the host says a robot is switched on and our copy is a hidden copy or a boss and is switched off, it is switched on
+  (and logged: "joiner: robot id=0 BOSS3 (BOSS) is switched on at the host but was off here; switched on").
+- [BOSS] lines now on both PCs: one when the boss changes state, then every 5 s while it is out; no 300-line cut-off.
+- Code: Robots.cs Capture (F_REVEALED if active), ApplyFields else-branch force-on, BossWatch.Tick host+joiner, change-or-active logging, cap 3000.
+- Not proven: WHY the host boss kept m_init_hidden while active (RevealRobot clears it; something else switched it on). The fix does not depend on it.

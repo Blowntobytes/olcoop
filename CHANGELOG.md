@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.25-alpha (2026-12-25) - level 15 boss visible and hittable for joiners, UNTESTED build (all players must run 0.10.25-alpha; protocol 37)
+User (12-25): the level 15 boss is still invisible and can't be destroyed by joined players.
+What the 12-25 logs prove (host + joiner, 0.10.24):
+- The joiner's copy of the boss (id 0, BOSS3) was created hidden (the boss starts hidden in the level) and stayed switched off the
+  whole level: "active=False/False hidden=True renderers 0/28".
+- During the fight the host did stream the boss: host "tx entries=93" per 5 s (one robot at 20/s) and the joiner received the same
+  ("rx entries=93", unknownId=0), and robot 0's shots reached the joiner. But the joiner never logged "revealed id=0".
+- That line is written every time the host's update says "revealed". So the host's updates never said "revealed": the host's boss
+  was out and fighting while still carrying the game's "starts hidden" flag, and olcoop only marked a robot revealed by that flag.
+  The joiner therefore kept its copy switched off: invisible, nothing to hit, but its shots (sent separately) still landed.
+- 0.10.15's [BOSS] lines would have shown this, but they stopped after 300 lines - 20 minutes before the boss fight.
+Fix:
+- Host: a robot that is switched on at the host is sent as revealed, whatever its "starts hidden" flag says.
+- Joiner: if the host says a robot is switched on and our copy is a hidden copy or a boss and is switched off, it is switched on
+  (and logged: "joiner: robot id=0 BOSS3 (BOSS) is switched on at the host but was off here; switched on").
+- [BOSS] lines now on both PCs: one when the boss changes state, then every 5 s while it is out; no 300-line cut-off.
+
 ## 0.10.24-alpha (2026-12-25) - level start scripts wait until everyone has loaded, UNTESTED build (all players must run 0.10.24-alpha; protocol 37)
 User (clarifying the 0.10.22 report): the level's starting script (the opening comm message) must be held until all players have
 loaded, so every player hears it.
