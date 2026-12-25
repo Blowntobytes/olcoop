@@ -15,7 +15,7 @@ Read this first in a new session, then CHANGELOG.md, docs/, tests/.
 
 ## Build + delivery rules (user is strict about these)
 - Build: `./build.sh` (Mono mcs; mcs can't compile Harmony's AccessTools.FieldRef ref-returns - use FieldInfo). Version comes from
-  `VERSION` ("0.10.27 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
+  `VERSION` ("0.10.28 alpha"). Protocol = 37 (in build.sh). Message ids used so far: 160-222 (0.7.6 extended msg 194 ObjMsg; 0.7.9 status code 4 on FNet.Status). Current build folder: build-standalone (since 0.8.0; build-alpha holds 0.7.9-0.7.20) (USER 2026-10-07: "it is still an alpha" - releases are named -alpha again from 0.7.9; build-challenge holds 0.7.8-challenge, the last "challenge"-named build).
 - Verify: compile tools/VerifyPatches.cs and run it against the DLL — must report 0 problems (last: 364 patches, 0 problems, 0.10.22;
   it needs ALL of Overload_Data\Managed staged (e.g. UnityEngine.AnimationModule), not just the build references; run `mono vp.exe <dll> <Managed dir> <game dir>`).
 - ONE build folder per phase: build-phase0, build-phase1, build-phase2a, build-coop-options, build-phase2b, build-online, build-challenge (0.7.0-0.7.8), build-alpha (0.7.9-0.7.20), build-standalone (current, 0.8.0+).
@@ -1437,3 +1437,14 @@ smooth on the other PC.
   fight)"; HUD "TEST: WARPED TO THE BOSS - FIGHT STARTED".
 - [PERF] in the 0.10.26 test: host steady ~240-260 fps; the joiner's controls arrived at an even 120/s with gaps up to 24 ms (one
   173 ms gap at level start). Smooth ships were reported for this session; nothing was changed for that.
+
+## 0.10.28-alpha status (2026-12-25) - build-standalone, UNTESTED. Protocol 37.
+User (0.10.27 test): the level 15 boss is now visible and destroyable for the joiner (0.10.25 fix confirmed: joiner "revealed id=0 (BOSS
+BOSS3)", "[BOSS] joiner: ... active=True hidden=False renderers 28/28", boss killed by the joiner). Frame rate is very bad in battles.
+- The [PERF] "projectiles" figure in 0.10.26/0.10.27 was wrong: ProjectileManager.proj_list is a reuse pool (FindNextProj reuses
+  entries whose m_alive is false), so it only grew (0 -> 161) and never showed live shots. Now: "live projectiles N (pool M)".
+- What the 0.10.27 logs do show: host fps 240-270 until the boss area's robots woke (09:48:44, 5 -> 14 active), then 145-165 with
+  0-6 pool entries; 85-150 in the fight. Joiner 250 -> 160-190 when the fight started, 75-98 near the end. Cause still unproven.
+- Joiner unity.log: "host id {0} has been already deleted" 6 times a second for the whole session (1157 lines), not tied to the
+  fight. Not investigated yet.
+- F9 test warp + ScriptLockdownBoss worked as intended (fight started).

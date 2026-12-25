@@ -86,8 +86,10 @@ namespace OlCoop.World
             s_frames++; if (Time.unscaledDeltaTime > s_worst) s_worst = Time.unscaledDeltaTime;
             if (now < s_next) return;
             int active = 0; foreach (var r in RobotManager.m_master_robot_list) if (r != null && r.alive && r.gameObject.activeInHierarchy) active++;
-            int proj = 0; if (ProjectileManager.proj_list != null) foreach (var l in ProjectileManager.proj_list) if (l != null) proj += l.Count;
-            string line = "this PC: fps avg " + (s_frames / (now - s_start)).ToString("F0") + ", worst frame " + (s_worst * 1000f).ToString("F0") + " ms, active robots " + active + ", projectiles " + proj;
+            // 0.10.28: proj_list is a reuse pool (ProjectileManager.FindNextProj reuses entries whose m_alive is false), so its size only ever
+            // grows. Count the live entries and show the pool size separately.
+            int proj = 0, pool = 0; if (ProjectileManager.proj_list != null) foreach (var l in ProjectileManager.proj_list) if (l != null) { pool += l.Count; foreach (var e in l) if (e != null && e.m_alive) proj++; }
+            string line = "this PC: fps avg " + (s_frames / (now - s_start)).ToString("F0") + ", worst frame " + (s_worst * 1000f).ToString("F0") + " ms, active robots " + active + ", live projectiles " + proj + " (pool " + pool + ")";
             if (CoopConfig.IsHost)
                 foreach (var kv in s_count)
                 {

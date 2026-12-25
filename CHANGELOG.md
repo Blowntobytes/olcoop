@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.28-alpha (2026-12-25) - [PERF] counts live projectiles, UNTESTED build (all players must run 0.10.28-alpha; protocol 37)
+User (0.10.27 test): the level 15 boss is now visible and destroyable for the joiner (0.10.25 fix confirmed: joiner "revealed id=0 (BOSS
+BOSS3)", "[BOSS] joiner: ... active=True hidden=False renderers 28/28", boss killed by the joiner). Frame rate is very bad in battles.
+- The [PERF] "projectiles" figure in 0.10.26/0.10.27 was wrong: ProjectileManager.proj_list is a reuse pool (FindNextProj reuses
+  entries whose m_alive is false), so it only grew (0 -> 161) and never showed live shots. Now: "live projectiles N (pool M)".
+- What the 0.10.27 logs do show: host fps 240-270 until the boss area's robots woke (09:48:44, 5 -> 14 active), then 145-165 with
+  0-6 pool entries; 85-150 in the fight. Joiner 250 -> 160-190 when the fight started, 75-98 near the end. Cause still unproven.
+- Joiner unity.log: "host id {0} has been already deleted" 6 times a second for the whole session (1157 lines), not tied to the
+  fight. Not investigated yet.
+- F9 test warp + ScriptLockdownBoss worked as intended (fight started).
+
 ## 0.10.27-alpha (2026-12-25) - F9 test warp also starts the boss fight, UNTESTED build (all players must run 0.10.27-alpha; protocol 37)
 User (0.10.26 test): F9 moved both players to the boss but the boss never appeared - its trigger hadn't fired. Both ships now look
 smooth on the other PC.
